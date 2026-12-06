@@ -41,6 +41,13 @@
   "notify": true,
   "nv": false
  },
+ "NTGAZ": {
+  "iv": "d",
+  "m": 2.5,
+  "n": 5,
+  "notify": true,
+  "nv": false
+ },
  "THYAO": {
   "iv": "2h",
   "m": 0.5,
