@@ -1,8 +1,10 @@
 """AlphaTrend en iyi ayar / tarama / pin uç noktalarının işleri (server.py çağırır)."""
 from __future__ import annotations
 
+import json
 import threading
 import time
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 
@@ -12,6 +14,7 @@ from ..data import at_store as store
 DATA_TTL = 600           # Yahoo verisi bellekte 10 dk
 SCAN_TTL = 600           # tarama sonucu 10 dk geçerli
 WORKERS = 6
+SCAN_FILE = Path(store.BEST_FILE).parent / "at_scan_last.json"  # her kapsamın son taraması; program açılınca yüklenir
 
 _DATA: dict[str, tuple[float, list, list]] = {}
 _DATA_LOCK = threading.Lock()
@@ -103,14 +106,30 @@ class Job:
         self.kind = self.scope = ""
         self.done = self.total = 0
         self.cur = ""
-        self.result: dict | None = None
+        self.best_done: str | None = None
+        try:
+            self.results: dict[str, dict] = json.loads(SCAN_FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self.results = {}
 
-    def snapshot(self) -> dict:
+    def _save(self) -> None:
+        try:
+            tmp = SCAN_FILE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.results, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(SCAN_FILE)
+        except OSError:
+            pass
+
+    def snapshot(self, scope: str | None = None) -> dict:
+        """scope verilirse o kapsamın son taraması, yoksa en son yapılan tarama."""
         with self.lock:
-            r = self.result
+            if scope in self.results:
+                r = self.results[scope]
+            else:
+                r = max(self.results.values(), key=lambda x: x.get("ts", 0), default=None) if not scope else None
             fresh = bool(r) and time.time() - r.get("ts", 0) < SCAN_TTL
             return {"running": self.running, "kind": self.kind, "scope": self.scope, "done": self.done, "total": self.total,
-                    "cur": self.cur, "result": r, "fresh": fresh, "best_info": store.best_info()}
+                    "cur": self.cur, "result": r, "fresh": fresh, "best_info": store.best_info(), "best_done": self.best_done}
 
     def start(self, kind: str, scope: str, symbols: list[str], names: dict) -> bool:
         with self.lock:
@@ -172,9 +191,10 @@ class Job:
         with self.lock:
             self.running = False
             if kind == "scan":
-                self.result = res
+                self.results[scope] = res
+                self._save()
             else:
-                self.result = (self.result or {}) | {"best_done": res["time"], "best_errors": res["error_count"]}
+                self.best_done = res["time"]
 
 
 JOB = Job()

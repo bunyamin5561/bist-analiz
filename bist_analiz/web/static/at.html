@@ -200,9 +200,9 @@ function renderStatus() {
     $('#status').textContent = `${ST.kind === 'best' ? 'En iyi ayarlar hesaplanıyor' : 'Taranıyor'} (${scopeName}): ${ST.done}/${ST.total} · ${ST.cur}`;
   } else if (ST.result && ST.result.rows) {
     const r = ST.result;
-    $('#status').textContent = `${r.time.replace('T', ' ')} · ${({portfolio: 'portföy', all: 'tüm hisseler', pins: 'sabitler'})[r.scope]} · ` +
-      `${r.count} hisse, ${r.rows.length} sinyalli` + (r.low ? ` (${r.low} az veri)` : '') + (ST.fresh ? '' : ' · ⚠ 10 dk geçti, yeniden tarayın');
-  } else $('#status').textContent = '';
+    $('#status').textContent = `Son tarama ${r.time.replace('T', ' ')} · ${({portfolio: 'portföy', all: 'tüm hisseler', pins: 'sabitler'})[r.scope]} · ` +
+      `${r.count} hisse, ${r.rows.length} sinyalli` + (r.low ? ` (${r.low} az veri)` : '') + (ST.fresh ? '' : ' · fiyatlar eskimiş olabilir, güncel sonuç için 📡 Tara');
+  } else $('#status').textContent = 'Bu kapsamda kayıtlı tarama yok.';
   $('#scan').disabled = $('#best-all').disabled = ST.running;
   const bi = ST.best_info;
   $('#best-info').textContent = bi && bi.count ? ` · ★ ${bi.count} hissenin en iyi ayarı saklı` : '';
@@ -222,9 +222,10 @@ async function loadPins() { const d = await api('/api/at-pins'); PINS = d.pins; 
 let pollT = null;
 async function poll() {
   clearTimeout(pollT);
-  ST = await api('/api/at-scan');
+  ST = await api('/api/at-scan?scope=' + encodeURIComponent($('#scope').value));
   renderStatus();
   if (ST.result) render();
+  else if (!ST.running) $('#rows').innerHTML = '<tr><td colspan="12" class="empty">Taramak için 📡 Tara düğmesine basın.</td></tr>';
   if (ST.running) pollT = setTimeout(poll, 1500);
   else if (ST.kind === 'best') loadPins();
 }
@@ -279,7 +280,8 @@ $('#rows').addEventListener('click', e => {
   const x = VISIBLE.find(r => r.sym === tr.dataset.s);
   window.open(`/chart?s=${x.sym}&iv=${x.iv}&at=${x.m},${x.n},${x.nv ? 1 : 0}`, '_blank');
 });
-['#f-max', '#f-side', '#f-score', '#f-notify', '#f-sort', '#scope'].forEach(s => $(s).addEventListener('change', () => { readF(); render(); }));
+['#f-max', '#f-side', '#f-score', '#f-notify', '#f-sort'].forEach(s => $(s).addEventListener('change', () => { readF(); render(); }));
+$('#scope').addEventListener('change', () => { readF(); ST = null; $('#rows').innerHTML = ''; poll(); });  // kapsamın kayıtlı son taraması
 $('#f-max').addEventListener('input', () => { readF(); render(); });
 $('#f-score').addEventListener('input', () => { readF(); render(); });
 $('#f-fscore').addEventListener('input', () => { readF(); render(); });

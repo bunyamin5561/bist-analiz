@@ -546,7 +546,7 @@ class Handler(BaseHTTPRequestHandler):
                 pen = float(q.get("pen", [at_api.A.PEN])[0])
                 return self._json(at_api.best_table(sym, pen if 0 <= pen <= 10 else at_api.A.PEN, q.get("mode", ["adj"])[0]))
             if path == "/api/at-scan":
-                snap = at_api.JOB.snapshot()
+                snap = at_api.JOB.snapshot(parse_qs(urlparse(self.path).query).get("scope", [None])[0])
                 res = snap.get("result")
                 if res and res.get("rows"):  # hisse tarayıcıdaki 100 puanlık temel analiz puanı
                     try:
@@ -594,7 +594,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     syms = [s.strip().upper() for s in body.get("symbols") or [] if s.strip() and "/" not in s]
                 started = at_api.JOB.start(kind if kind in ("scan", "best") else "scan", scope, syms, names)
-                return self._json({"started": started, **at_api.JOB.snapshot()})
+                return self._json({"started": started, **at_api.JOB.snapshot(scope)})
             if path == "/api/sync":
                 if body.get("stop"):
                     SYNC.stop = True
