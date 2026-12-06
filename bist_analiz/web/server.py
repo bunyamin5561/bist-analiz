@@ -546,7 +546,16 @@ class Handler(BaseHTTPRequestHandler):
                 pen = float(q.get("pen", [at_api.A.PEN])[0])
                 return self._json(at_api.best_table(sym, pen if 0 <= pen <= 10 else at_api.A.PEN, q.get("mode", ["adj"])[0]))
             if path == "/api/at-scan":
-                return self._json(at_api.JOB.snapshot())
+                snap = at_api.JOB.snapshot()
+                res = snap.get("result")
+                if res and res.get("rows"):  # hisse tarayıcıdaki 100 puanlık temel analiz puanı
+                    try:
+                        sc = all_scores(_db())
+                    except Exception:
+                        sc = {}
+                    snap["result"] = res | {"rows": [r | {"fscore": (sc.get(r["sym"]) or {}).get("score"),
+                                                          "grade": (sc.get(r["sym"]) or {}).get("grade")} for r in res["rows"]]}
+                return self._json(snap)
             self.send_error(HTTPStatus.NOT_FOUND)
         except Exception as e:
             self._json({"error": str(e)}, HTTPStatus.INTERNAL_SERVER_ERROR)

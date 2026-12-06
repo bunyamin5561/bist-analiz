@@ -93,12 +93,13 @@ tr.r:hover td { background: var(--surface-2); }
       <label>En fazla <input type="number" id="f-max" min="0" value="" placeholder="∞"> mum önce</label>
       <label>Göster
         <select id="f-side"><option value="AL">Sadece AL</option><option value="SAT">Sadece SAT</option><option value="all">Hepsi</option></select></label>
-      <label>En az ⭐ <input type="number" id="f-score" step="1" value="" placeholder="—"></label>
+      <label title="AlphaTrend cezalı getirisi (%)">En az ⭐ <input type="number" id="f-score" step="1" value="" placeholder="—"></label>
+      <label title="Hisse tarayıcıdaki 100 puanlık temel analiz puanı">En az puan <input type="number" id="f-fscore" min="0" max="100" step="1" value="" placeholder="—"></label>
       <label><input type="checkbox" id="f-notify"> 🔔 Bildirimi açık olanlar</label>
       <label>Sırala
         <select id="f-sort">
           <option value="fresh">En taze</option><option value="chg-desc">Değişim ↓</option>
-          <option value="chg-asc">Değişim ↑</option><option value="score">⭐ Skor</option>
+          <option value="chg-asc">Değişim ↑</option><option value="score">⭐ Skor</option><option value="fscore">Puan (0–100)</option>
         </select></label>
     </div>
     <div class="row" style="margin-top:10px">
@@ -115,8 +116,8 @@ tr.r:hover td { background: var(--surface-2); }
   <div class="card" style="padding:0">
     <table>
       <thead><tr><th></th><th>Sinyal</th><th>Hisse</th><th class="num">Mum önce</th><th>Periyot · Ayar</th><th>Sinyal tarihi</th>
-        <th class="num">@ Fiyat</th><th class="num">Son</th><th class="num">Değişim</th><th class="num">⭐ Skor</th><th title="Telegram bildirimi">🔔</th></tr></thead>
-      <tbody id="rows"><tr><td colspan="11" class="empty">Taramak için 📡 Tara'ya basın.</td></tr></tbody>
+        <th class="num">@ Fiyat</th><th class="num">Son</th><th class="num">Değişim</th><th class="num" title="AlphaTrend en iyi ayarının işlem cezalı getirisi">⭐ Skor</th><th class="num" title="Hisse tarayıcıdaki 100 puanlık temel analiz puanı">Puan</th><th title="Telegram bildirimi">🔔</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="12" class="empty">Taramak için 📡 Tara'ya basın.</td></tr></tbody>
     </table>
   </div>
   <div id="errors" class="muted small"></div>
@@ -138,11 +139,11 @@ const watchlist = () => JSON.parse(localStorage.getItem('watchlist') || '["THYAO
 
 // filtre ayarları hatırlanır
 const FKEY = 'at-scan-f';
-const F = Object.assign({scope: 'portfolio', max: '', side: 'AL', score: '', notify: false, sort: 'fresh'}, JSON.parse(localStorage.getItem(FKEY) || '{}'));
-$('#scope').value = F.scope; $('#f-max').value = F.max; $('#f-side').value = F.side; $('#f-score').value = F.score;
+const F = Object.assign({scope: 'portfolio', max: '', side: 'AL', score: '', fscore: '', notify: false, sort: 'fresh'}, JSON.parse(localStorage.getItem(FKEY) || '{}'));
+$('#scope').value = F.scope; $('#f-max').value = F.max; $('#f-side').value = F.side; $('#f-score').value = F.score; $('#f-fscore').value = F.fscore;
 $('#f-notify').checked = F.notify; $('#f-sort').value = F.sort;
 function readF() {
-  Object.assign(F, {scope: $('#scope').value, max: $('#f-max').value, side: $('#f-side').value, score: $('#f-score').value,
+  Object.assign(F, {scope: $('#scope').value, max: $('#f-max').value, side: $('#f-side').value, score: $('#f-score').value, fscore: $('#f-fscore').value,
     notify: $('#f-notify').checked, sort: $('#f-sort').value});
   localStorage.setItem(FKEY, JSON.stringify(F));
 }
@@ -156,9 +157,11 @@ function visibleRows() {
   if (!isNaN(mx)) r = r.filter(x => x.ago <= mx);
   if (F.side !== 'all') r = r.filter(x => x.side === F.side);
   if (!isNaN(sc)) r = r.filter(x => x.score != null && x.score >= sc);
+  const fs = parseFloat(F.fscore);
+  if (!isNaN(fs)) r = r.filter(x => x.fscore != null && x.fscore >= fs);
   if (F.notify) r = r.filter(x => x.notify);
   const by = {fresh: (a, b) => b.t - a.t || a.ago - b.ago, 'chg-desc': (a, b) => b.chg - a.chg, 'chg-asc': (a, b) => a.chg - b.chg,
-              score: (a, b) => (b.score ?? -1e9) - (a.score ?? -1e9)}[F.sort];
+              score: (a, b) => (b.score ?? -1e9) - (a.score ?? -1e9), fscore: (a, b) => (b.fscore ?? -1) - (a.fscore ?? -1)}[F.sort];
   return r.sort(by);
 }
 
@@ -168,7 +171,7 @@ function render() {
   const res = ST && ST.result;
   if (!res) { return; }
   if (!VISIBLE.length) {
-    $('#rows').innerHTML = `<tr><td colspan="11" class="empty">${res.rows.length ? 'Filtreye uyan hisse yok.' : 'Sonuç yok.'}</td></tr>`;
+    $('#rows').innerHTML = `<tr><td colspan="12" class="empty">${res.rows.length ? 'Filtreye uyan hisse yok.' : 'Sonuç yok.'}</td></tr>`;
   } else {
     $('#rows').innerHTML = VISIBLE.map(x => `<tr class="r" data-s="${x.sym}">
       <td>${x.src === 'pin' ? '📌' : '★'}</td>
@@ -181,6 +184,7 @@ function render() {
       <td class="num">${fmt(x.last)}</td>
       <td class="num ${x.chg >= 0 ? 'up' : 'down'}">${pct(x.chg)}</td>
       <td class="num">${x.score == null ? '—' : fmt(x.score, 1)}</td>
+      <td class="num">${x.fscore == null ? '<span class="muted">—</span>' : `<b class="${x.fscore >= 60 ? 'up' : x.fscore < 40 ? 'down' : ''}">${Math.round(x.fscore)}</b>`}</td>
       <td><input type="checkbox" data-n="${x.sym}" ${x.notify ? 'checked' : ''} title="Telegram bildirimi"></td></tr>`).join('');
   }
   const e = res.errors || [];
@@ -278,6 +282,7 @@ $('#rows').addEventListener('click', e => {
 ['#f-max', '#f-side', '#f-score', '#f-notify', '#f-sort', '#scope'].forEach(s => $(s).addEventListener('change', () => { readF(); render(); }));
 $('#f-max').addEventListener('input', () => { readF(); render(); });
 $('#f-score').addEventListener('input', () => { readF(); render(); });
+$('#f-fscore').addEventListener('input', () => { readF(); render(); });
 
 $('#theme-btn').addEventListener('click', () => {
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
