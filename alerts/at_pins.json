@@ -97,6 +97,13 @@
   "notify": true,
   "nv": true
  },
+ "SRVGY": {
+  "iv": "1h",
+  "m": 1.0,
+  "n": 9,
+  "notify": true,
+  "nv": true
+ },
  "THYAO": {
   "iv": "2h",
   "m": 0.5,
