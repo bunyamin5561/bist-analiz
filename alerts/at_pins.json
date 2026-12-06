@@ -1,1 +1,37 @@
-{}
+{
+ "AKSA": {
+  "iv": "d",
+  "m": 2.0,
+  "n": 5,
+  "notify": false,
+  "nv": true
+ },
+ "ARCLK": {
+  "iv": "d",
+  "m": 1.25,
+  "n": 7,
+  "notify": false,
+  "nv": false
+ },
+ "ASELS": {
+  "iv": "d",
+  "m": 1.5,
+  "n": 14,
+  "notify": false,
+  "nv": false
+ },
+ "BIMAS": {
+  "iv": "2h",
+  "m": 0.5,
+  "n": 28,
+  "notify": false,
+  "nv": false
+ },
+ "THYAO": {
+  "iv": "2h",
+  "m": 0.5,
+  "n": 28,
+  "notify": false,
+  "nv": false
+ }
+}
