@@ -1,0 +1,6 @@
+ticker,period,revenue,gross_profit,ebit,depreciation,net_income,monetary_gain_loss,cash,receivables,inventory,current_assets,total_assets,current_liabilities,short_term_debt,long_term_debt,total_liabilities,equity,operating_cash_flow,capex,shares_outstanding
+ORNEK,2024Q4,1000,300,120,40,80,10,200,250,180,700,2000,450,150,350,900,1100,110,60,100
+ORNEK,2025Q1,1050,310,125,41,85,12,210,260,190,720,2050,460,150,340,910,1140,95,55,100
+ORNEK,2025Q2,1100,330,135,42,90,8,230,270,185,750,2100,470,140,330,900,1200,120,60,100
+ORNEK,2025Q3,1150,345,140,43,95,9,240,280,195,780,2150,480,140,320,905,1245,130,65,100
+ORNEK,2025Q4,1200,360,150,44,100,10,260,290,200,820,2220,490,130,310,900,1320,140,70,100
