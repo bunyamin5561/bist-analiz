@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📡 AlphaTrend tarama · BIST Analiz</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f4f2; --surface-1: #fcfcfb; --surface-2: #f0efec; --border: #e2e1dc;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #8a8984;
+  --accent: #2a78d6; --accent-soft: #e3eefb; --up: #1baf7a; --down: #e34948; --warn: #b7791f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #111110; --surface-1: #1a1a19; --surface-2: #232322; --border: #2e2e2c;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8d8c85;
+    --accent: #3987e5; --accent-soft: #1d2a3b; --up: #199e70; --down: #e66767; --warn: #d69e2e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111110; --surface-1: #1a1a19; --surface-2: #232322; --border: #2e2e2c;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8d8c85;
+  --accent: #3987e5; --accent-soft: #1d2a3b; --up: #199e70; --down: #e66767; --warn: #d69e2e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 13px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+a { color: var(--accent); }
+.top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--surface-1); border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: inherit; text-decoration: none; }
+.brand-mark { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); padding: 5px 10px; border-radius: 8px; font: inherit; cursor: pointer; }
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+select, input[type=number] { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: inherit; }
+input[type=number] { width: 64px; }
+label { display: inline-flex; align-items: center; gap: 5px; }
+.muted { color: var(--text-muted); }
+.small { font-size: 12px; }
+.bar { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+tr.r { cursor: pointer; }
+tr.r:hover td { background: var(--surface-2); }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.AL { color: var(--up); font-weight: 700; } .SAT { color: var(--down); font-weight: 700; }
+.up { color: var(--up); } .down { color: var(--down); }
+.tag { font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--surface-2); color: var(--text-secondary); }
+.tag.low { background: #f6e7c8; color: #7a5410; }
+.sync-ok { color: var(--up); } .sync-error { color: var(--down); } .sync-pending, .sync-running { color: var(--warn); }
+.empty { padding: 24px; text-align: center; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="brand" href="/"><div class="brand-mark">B</div>BIST Analiz</a>
+  <b>📡 AlphaTrend tarama</b>
+  <span style="flex:1"></span>
+  <a href="/chart">Grafik</a>
+  <button class="btn" id="theme-btn" title="Tema">◐</button>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <div class="row">
+      <label>Kapsam
+        <select id="scope">
+          <option value="portfolio">Portföy (izleme listesi)</option>
+          <option value="all">Tüm hisseler</option>
+          <option value="pins">📌 Sabitler</option>
+        </select></label>
+      <button class="btn primary" id="scan">📡 Tara</button>
+      <span id="status" class="muted"></span>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="muted small" style="margin-top:8px">
+      Her hisse için ayar: 📌 sabitlenmişse o, yoksa ★ en iyi ayar (448 ayar: 1S/2S/4S/G × 8 çarpan × 7 periyot × MFI/RSI;
+      saatlik verinin başladığı tarihten bugüne, sinyalden sonraki mumun açılışında işlem, işlem başı %0,5 ceza). Son mum dahil.
+      Sonuç 10 dk geçerli. İlk taramada en iyi ayarlar hesaplandığı için uzun sürer (hisse başına ~2 sn); sonra 30 gün saklanır.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label>En fazla <input type="number" id="f-max" min="0" value="" placeholder="∞"> mum önce</label>
+      <label>Göster
+        <select id="f-side"><option value="AL">Sadece AL</option><option value="SAT">Sadece SAT</option><option value="all">Hepsi</option></select></label>
+      <label>En az ⭐ <input type="number" id="f-score" step="1" value="" placeholder="—"></label>
+      <label><input type="checkbox" id="f-notify"> 🔔 Bildirimi açık olanlar</label>
+      <label>Sırala
+        <select id="f-sort">
+          <option value="fresh">En taze</option><option value="chg-desc">Değişim ↓</option>
+          <option value="chg-asc">Değişim ↑</option><option value="score">⭐ Skor</option>
+        </select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="notify-on">🔔 Görünenlere bildirim aç</button>
+      <button class="btn" id="notify-off">🔕 Tümünü kapat</button>
+      <button class="btn" id="pin-wl" title="İzleme listesindeki her hisseyi kendi en iyi ayarına sabitler (📌)">📌 Portföydeki tüm hisseleri en iyi ayara sabitle</button>
+      <button class="btn" id="best-all" title="Seçili kapsamdaki tüm hisselerin en iyi ayarını yeniden hesaplar ve 30 gün saklar">★ Tüm hisselerin en iyi ayarını hesapla ve sakla</button>
+    </div>
+    <div class="small" style="margin-top:8px"><span class="muted">Telegram bildirimi (GitHub):</span> <span id="sync"></span>
+      <button class="btn small" id="sync-retry" style="padding:1px 8px;display:none">Yeniden dene</button>
+      <span class="muted" id="best-info"></span></div>
+  </div>
+
+  <div class="card" style="padding:0">
+    <table>
+      <thead><tr><th></th><th>Sinyal</th><th>Hisse</th><th class="num">Mum önce</th><th>Periyot · Ayar</th><th>Sinyal tarihi</th>
+        <th class="num">@ Fiyat</th><th class="num">Son</th><th class="num">Değişim</th><th class="num">⭐ Skor</th><th title="Telegram bildirimi">🔔</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="11" class="empty">Taramak için 📡 Tara'ya basın.</td></tr></tbody>
+    </table>
+  </div>
+  <div id="errors" class="muted small"></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const api = (u, body) => fetch(u, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+  .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; });
+const IVL = {'1h': '1S', '2h': '2S', '4h': '4S', d: 'G'};
+const fmt = (v, d = 2) => v == null ? '—' : v.toLocaleString('tr-TR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = v => v == null ? '—' : (v >= 0 ? '+' : '') + fmt(v, 1) + '%';
+function trTime(t, iv) {
+  const d = new Date((t + 10800) * 1000), p = n => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}` + (iv === 'd' ? '' : ` ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`);
+}
+const watchlist = () => JSON.parse(localStorage.getItem('watchlist') || '["THYAO","ASELS","BIMAS","ARCLK"]');
+
+// filtre ayarları hatırlanır
+const FKEY = 'at-scan-f';
+const F = Object.assign({scope: 'portfolio', max: '', side: 'AL', score: '', notify: false, sort: 'fresh'}, JSON.parse(localStorage.getItem(FKEY) || '{}'));
+$('#scope').value = F.scope; $('#f-max').value = F.max; $('#f-side').value = F.side; $('#f-score').value = F.score;
+$('#f-notify').checked = F.notify; $('#f-sort').value = F.sort;
+function readF() {
+  Object.assign(F, {scope: $('#scope').value, max: $('#f-max').value, side: $('#f-side').value, score: $('#f-score').value,
+    notify: $('#f-notify').checked, sort: $('#f-sort').value});
+  localStorage.setItem(FKEY, JSON.stringify(F));
+}
+
+let ST = null, PINS = {}, VISIBLE = [];
+
+function visibleRows() {
+  if (!ST || !ST.result || !ST.result.rows) return [];
+  let r = ST.result.rows.map(x => ({...x, notify: !!(PINS[x.sym] && PINS[x.sym].notify), pinned: !!PINS[x.sym]}));
+  const mx = parseInt(F.max), sc = parseFloat(F.score);
+  if (!isNaN(mx)) r = r.filter(x => x.ago <= mx);
+  if (F.side !== 'all') r = r.filter(x => x.side === F.side);
+  if (!isNaN(sc)) r = r.filter(x => x.score != null && x.score >= sc);
+  if (F.notify) r = r.filter(x => x.notify);
+  const by = {fresh: (a, b) => b.t - a.t || a.ago - b.ago, 'chg-desc': (a, b) => b.chg - a.chg, 'chg-asc': (a, b) => a.chg - b.chg,
+              score: (a, b) => (b.score ?? -1e9) - (a.score ?? -1e9)}[F.sort];
+  return r.sort(by);
+}
+
+function render() {
+  VISIBLE = visibleRows();
+  $('#notify-on').textContent = `🔔 Görünenlere bildirim aç (${VISIBLE.length})`;
+  const res = ST && ST.result;
+  if (!res) { return; }
+  if (!VISIBLE.length) {
+    $('#rows').innerHTML = `<tr><td colspan="11" class="empty">${res.rows.length ? 'Filtreye uyan hisse yok.' : 'Sonuç yok.'}</td></tr>`;
+  } else {
+    $('#rows').innerHTML = VISIBLE.map(x => `<tr class="r" data-s="${x.sym}">
+      <td>${x.src === 'pin' ? '📌' : '★'}</td>
+      <td class="${x.side}">${x.side}</td>
+      <td><b>${esc(x.sym)}</b> <span class="muted small">${esc(x.name)}</span> ${x.low ? '<span class="tag low">az veri</span>' : ''}</td>
+      <td class="num">${x.ago}</td>
+      <td>${IVL[x.iv]} · ${x.m}/${x.n} ${x.nv ? 'RSI' : 'MFI'}</td>
+      <td>${trTime(x.t, x.iv)}</td>
+      <td class="num">@${fmt(x.price)}</td>
+      <td class="num">${fmt(x.last)}</td>
+      <td class="num ${x.chg >= 0 ? 'up' : 'down'}">${pct(x.chg)}</td>
+      <td class="num">${x.score == null ? '—' : fmt(x.score, 1)}</td>
+      <td><input type="checkbox" data-n="${x.sym}" ${x.notify ? 'checked' : ''} title="Telegram bildirimi"></td></tr>`).join('');
+  }
+  const e = res.errors || [];
+  $('#errors').textContent = e.length ? `${res.error_count} hisse alınamadı: ` + e.slice(0, 8).join(' · ') : '';
+}
+
+function renderStatus() {
+  if (!ST) return;
+  const p = ST.total ? ST.done / ST.total * 100 : 0;
+  $('#prog').style.width = (ST.running ? p : 0) + '%';
+  const scopeName = {portfolio: 'portföy', all: 'tüm hisseler', pins: 'sabitler'}[ST.scope] || '';
+  if (ST.running) {
+    $('#status').textContent = `${ST.kind === 'best' ? 'En iyi ayarlar hesaplanıyor' : 'Taranıyor'} (${scopeName}): ${ST.done}/${ST.total} · ${ST.cur}`;
+  } else if (ST.result && ST.result.rows) {
+    const r = ST.result;
+    $('#status').textContent = `${r.time.replace('T', ' ')} · ${({portfolio: 'portföy', all: 'tüm hisseler', pins: 'sabitler'})[r.scope]} · ` +
+      `${r.count} hisse, ${r.rows.length} sinyalli` + (r.low ? ` (${r.low} az veri)` : '') + (ST.fresh ? '' : ' · ⚠ 10 dk geçti, yeniden tarayın');
+  } else $('#status').textContent = '';
+  $('#scan').disabled = $('#best-all').disabled = ST.running;
+  const bi = ST.best_info;
+  $('#best-info').textContent = bi && bi.count ? ` · ★ ${bi.count} hissenin en iyi ayarı saklı` : '';
+}
+
+function renderSync(s) {
+  if (!s) return;
+  const txt = {idle: 'değişiklik yok', pending: 'gönderilecek…', running: 'gönderiliyor…', ok: 'GitHub\'da güncel ✓', error: s.msg}[s.state] || s.msg;
+  $('#sync').className = 'sync-' + s.state;
+  $('#sync').textContent = txt + (s.time && s.state === 'ok' ? ` (${s.time.slice(11, 16)})` : '');
+  $('#sync-retry').style.display = s.state === 'error' ? '' : 'none';
+  if (s.state === 'pending' || s.state === 'running') setTimeout(loadPins, 2000);
+}
+
+async function loadPins() { const d = await api('/api/at-pins'); PINS = d.pins; renderSync(d.sync); render(); }
+
+let pollT = null;
+async function poll() {
+  clearTimeout(pollT);
+  ST = await api('/api/at-scan');
+  renderStatus();
+  if (ST.result) render();
+  if (ST.running) pollT = setTimeout(poll, 1500);
+  else if (ST.kind === 'best') loadPins();
+}
+
+function body(kind) {
+  readF();
+  return {kind, scope: F.scope, symbols: F.scope === 'portfolio' ? watchlist() : []};
+}
+$('#scan').addEventListener('click', async () => {
+  const r = await api('/api/at-scan', body('scan'));
+  if (!r.started) alert('Başka bir iş sürüyor, bitmesini bekleyin.');
+  poll();
+});
+$('#best-all').addEventListener('click', async () => {
+  readF();
+  const n = F.scope === 'portfolio' ? watchlist().length : F.scope === 'all' ? 'tüm' : 'sabit';
+  if (!confirm(`${n} hissenin en iyi ayarı yeniden hesaplanacak (hisse başına ~2 sn). Devam edilsin mi?`)) return;
+  const r = await api('/api/at-scan', body('best'));
+  if (!r.started) alert('Başka bir iş sürüyor, bitmesini bekleyin.');
+  poll();
+});
+
+async function setNotify(on, symbols) {
+  const btns = [$('#notify-on'), $('#notify-off')]; btns.forEach(b => b.disabled = true);
+  try {
+    const d = await api('/api/at-pins', {notifyAll: on, symbols});
+    PINS = d.pins; renderSync(d.sync); render();
+    if (d.failed && d.failed.length) alert('En iyi ayarı bulunamadığı için açılamadı: ' + d.failed.join(', '));
+  } catch (e) { alert(e.message); }
+  btns.forEach(b => b.disabled = false);
+}
+$('#notify-on').addEventListener('click', () => {
+  if (!VISIBLE.length) return;
+  if (VISIBLE.length > 20 && !confirm(`${VISIBLE.length} hisse için bildirim açılsın mı?`)) return;
+  setNotify(true, VISIBLE.map(x => x.sym));
+});
+$('#notify-off').addEventListener('click', () => { if (confirm('Tüm bildirimler kapatılsın mı? (Sabit ayarlar 📌 kalır)')) setNotify(false, []); });
+$('#pin-wl').addEventListener('click', async () => {
+  const wl = watchlist().filter(s => !s.includes('/'));
+  if (!confirm(`İzleme listesindeki ${wl.length} hisse kendi en iyi ayarına sabitlenecek (önceki 📌 ayarlarının yerine). Devam edilsin mi?`)) return;
+  $('#pin-wl').disabled = true;
+  try { const d = await api('/api/at-pins', {pinBest: true, symbols: wl}); PINS = d.pins; renderSync(d.sync); render();
+    if (d.failed.length) alert('Ayarı bulunamadı: ' + d.failed.join(', ')); } catch (e) { alert(e.message); }
+  $('#pin-wl').disabled = false;
+});
+$('#sync-retry').addEventListener('click', async () => renderSync(await api('/api/at-sync', {})));
+
+$('#rows').addEventListener('click', e => {
+  const cb = e.target.closest('input[data-n]');
+  if (cb) { setNotify(cb.checked, [cb.dataset.n]); return; }
+  const tr = e.target.closest('tr[data-s]'); if (!tr) return;
+  const x = VISIBLE.find(r => r.sym === tr.dataset.s);
+  window.open(`/chart?s=${x.sym}&iv=${x.iv}&at=${x.m},${x.n},${x.nv ? 1 : 0}`, '_blank');
+});
+['#f-max', '#f-side', '#f-score', '#f-notify', '#f-sort', '#scope'].forEach(s => $(s).addEventListener('change', () => { readF(); render(); }));
+$('#f-max').addEventListener('input', () => { readF(); render(); });
+$('#f-score').addEventListener('input', () => { readF(); render(); });
+
+$('#theme-btn').addEventListener('click', () => {
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const cur = document.documentElement.dataset.theme || (dark ? 'dark' : 'light');
+  document.documentElement.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('theme', document.documentElement.dataset.theme);
+});
+if (localStorage.getItem('theme')) document.documentElement.dataset.theme = localStorage.getItem('theme');
+
+loadPins().then(poll);
+</script>
+</body>
+</html>

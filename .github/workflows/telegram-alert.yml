@@ -2,8 +2,10 @@ name: Telegram sinyal bildirimi
 
 on:
   schedule:
-    # İşlem günlerinde saatte bir, 1 saatlik mum kapandıktan sonra: 10:50 ... 18:50 İstanbul (UTC+3)
-    - cron: "50 7-15 * * 1-5"
+    # Seans boyunca 15 dakikada bir (10:00–18:45 İstanbul, UTC+3) + kapanıştan sonra günlük mumlar için iki kez (18:55, 19:30)
+    - cron: "*/15 7-15 * * 1-5"
+    - cron: "55 15 * * 1-5"
+    - cron: "30 16 * * 1-5"
   workflow_dispatch: {}   # Actions sekmesinden elle çalıştırmak için
 
 concurrency:
@@ -11,9 +13,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  scan:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -24,25 +26,24 @@ jobs:
 
       - run: pip install pandas numpy requests
 
-      # Fiyat veritabanı ve gönderilmiş sinyal kaydı çalışmalar arasında korunur
-      - name: Önbelleği geri yükle
+      # Gönderilmiş sinyal kaydı çalışmalar arasında korunur (aynı sinyal iki kez gelmesin)
+      - name: Kaydı geri yükle
         uses: actions/cache/restore@v4
         with:
-          path: ~/.bist_analiz
-          key: alert-db-${{ github.run_id }}
-          restore-keys: alert-db-
+          path: ~/.bist_analiz/alert_sent.json
+          key: alert-sent-${{ github.run_id }}
+          restore-keys: alert-sent-
 
-      - name: Tara ve bildir
+      - name: Sabit ayarlı hisseleri kontrol et ve bildir
         env:
           PYTHONPATH: .
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          ALERT_SYSTEMS: at1h
         run: python -m bist_analiz.alert
 
-      - name: Önbelleği kaydet
+      - name: Kaydı sakla
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: ~/.bist_analiz
-          key: alert-db-${{ github.run_id }}
+          path: ~/.bist_analiz/alert_sent.json
+          key: alert-sent-${{ github.run_id }}

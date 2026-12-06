@@ -29,6 +29,8 @@ from ..core.valuation.multiples import market_multiples
 from ..data.db import DEFAULT_DB, Database
 from ..core.live import liquid_universe, run_system, xu100_series
 from ..data.isyatirim import IsYatirimClient
+from ..data import at_store
+from . import at_api
 
 DRAW_DIR = Path(DEFAULT_DB).parent / "drawings"
 
@@ -490,6 +492,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._static("index.html")
             if path in ("/chart", "/grafik"):
                 return self._static("chart.html")
+            if path in ("/at", "/tarama"):
+                return self._static("at.html")
             if path.startswith("/static/"):
                 return self._static(path.removeprefix("/static/"))
             if path == "/api/companies":
@@ -532,6 +536,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(screener(_db()))
             if path == "/api/sync":
                 return self._json(SYNC.snapshot())
+            if path == "/api/at-pins":
+                return self._json({"pins": at_store.load_pins(), "sync": at_store.SYNC.snapshot()})
+            if path == "/api/at-best":
+                q = parse_qs(urlparse(self.path).query)
+                sym = q.get("s", [""])[0].upper()
+                if q.get("cached", [""])[0]:  # yalnız saklı sonuç (grafik açılışı için, hesaplamaz)
+                    return self._json({"symbol": sym, "best": at_store.fresh_best(sym)})
+                pen = float(q.get("pen", [at_api.A.PEN])[0])
+                return self._json(at_api.best_table(sym, pen if 0 <= pen <= 10 else at_api.A.PEN, q.get("mode", ["adj"])[0]))
+            if path == "/api/at-scan":
+                return self._json(at_api.JOB.snapshot())
             self.send_error(HTTPStatus.NOT_FOUND)
         except Exception as e:
             self._json({"error": str(e)}, HTTPStatus.INTERNAL_SERVER_ERROR)
@@ -555,6 +570,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(run_dcf(_db(), body))
             if path == "/api/scan":
                 return self._json({"started": start_scan(), **SCAN.snapshot()})
+            if path == "/api/at-pins":
+                return self._json(at_api.pins_post(body))
+            if path == "/api/at-sync":  # GitHub'a gönderimi yeniden dene
+                at_store.SYNC.schedule()
+                return self._json(at_store.SYNC.snapshot())
+            if path == "/api/at-scan":
+                scope, kind = body.get("scope", "portfolio"), body.get("kind", "scan")
+                names = {c["ticker"]: c["name"] for c in _db().companies()}
+                if scope == "all":
+                    syms = sorted(names)
+                elif scope == "pins":
+                    syms = sorted(at_store.load_pins())
+                else:
+                    syms = [s.strip().upper() for s in body.get("symbols") or [] if s.strip() and "/" not in s]
+                started = at_api.JOB.start(kind if kind in ("scan", "best") else "scan", scope, syms, names)
+                return self._json({"started": started, **at_api.JOB.snapshot()})
             if path == "/api/sync":
                 if body.get("stop"):
                     SYNC.stop = True

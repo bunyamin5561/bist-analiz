@@ -1,14 +1,18 @@
-"""Telegram sinyal bildirimi: likit 200'ü sistem tarayıcıyla aynı kurallarla tarar, yeni GİR sinyallerini Telegram'a yollar.
+"""Telegram AlphaTrend bildirimi: 📌 sabitlenip 🔔 bildirimi açılan hisselerde AL ve SAT sinyali.
 
-Bilgisayar kapalıyken de çalışsın diye GitHub Actions'ta (.github/workflows/telegram-alert.yml) saatte bir çalışır.
-Yerelde deneme:
-    $env:PYTHONPATH = "."; .\\.venv\\Scripts\\python -m bist_analiz.alert --dry-run --tickers THYAO ASELS
+Telefondaki AlphaTrend.checkPins'in karşılığı. Bilgisayar kapalıyken de çalışsın diye GitHub Actions'ta
+(.github/workflows/telegram-alert.yml) seans boyunca 15 dakikada bir çalışır; pinleri repodaki alerts/at_pins.json'dan okur
+(web paneldeki 📌 / 🔔 değişiklikleri bu dosyaya yazılıp GitHub'a kendiliğinden gönderilir).
 
-Ortam değişkenleri:
-    TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID  Telegram botu (yoksa mesaj yalnızca ekrana yazılır)
-    ALERT_SYSTEMS                         virgülle sistem kimlikleri (varsayılan: at1h)
-    ALERT_DB                              veritabanı yolu (varsayılan: ~/.bist_analiz/bist.db)
-    ALERT_STATE                           gönderilmiş sinyallerin kaydı (varsayılan: veritabanının yanında alert_sent.json)
+- Her zaman KAYITLI pin ayarı ve periyodu kullanılır.
+- Yalnız kapanmış mumlar; son 2 kapanmış muma bakılır, aynı sinyal ikinci kez gönderilmez.
+- 1S/2S/4S seans içinde her çalışmada; G (ve günün son saatlik mumu) kapanıştan ≥20 dk sonra.
+
+Yerelde deneme (göndermeden):
+    $env:PYTHONPATH = "."; .\\.venv\\Scripts\\python -m bist_analiz.alert --dry-run
+
+Ortam değişkenleri: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (yoksa yalnız ekrana yazar),
+ALERT_STATE (gönderilmiş sinyal kaydı, varsayılan ~/.bist_analiz/alert_sent.json)
 """
 from __future__ import annotations
 
@@ -16,34 +20,14 @@ import argparse
 import json
 import os
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
 
-from .core.live import liquid_universe, run_system, xu100_series
-from .core.system_active import SYSTEMS
-from .data.db import DEFAULT_DB, Database
-from .data.isyatirim import IsYatirimClient
-from .data.refresh import refresh_prices
-from .web.server import hourly_frame
+from .core import at_best as A
+from .data.at_store import PINS_FILE
 
-YEARS = 5            # günlük geçmiş derinliği (sistemler için yeterli, ilk çekimi hafifletir)
-WINDOW_H = 6         # son kaç saatte açılmış işlem "yeni" sayılır (gecikmiş/atlanmış çalışmaları da yakalar)
-IST_OFFSET = 10800   # grafikteki saatlik zaman damgaları İstanbul saatine kaydırılmış epoch
-
-
-def _stamp(x) -> str:
-    if isinstance(x, (int, float)):
-        return datetime.fromtimestamp(x, tz=timezone.utc).strftime("%d.%m.%Y %H:%M")
-    return str(x)
-
-
-def _is_recent(entry, now_ist: float) -> bool:
-    if isinstance(entry, (int, float)):
-        return now_ist - entry <= WINDOW_H * 3600
-    # günlük sistem: tarih metni; son 3 gün
-    return (datetime.now() - datetime.fromisoformat(str(entry))).days <= 3
+SETTLE = 20 * 60  # kapanıştan sonra Yahoo'nun kapanış mumunu yayınlaması için pay
 
 
 def send_telegram(text: str) -> bool:
@@ -56,77 +40,87 @@ def send_telegram(text: str) -> bool:
     return True
 
 
-def scan(tickers: list[str], systems: list[str], db: Database) -> tuple[list[dict], list[str]]:
-    client = IsYatirimClient(delay=0.25)
-    now_ist = time.time() + IST_OFFSET
-    found, errors, xu = [], [], None
-    for k, t in enumerate(tickers, 1):
+def pin_bars(sym: str, iv: str, now: float) -> list[dict]:
+    """Telefondaki gibi: saatlik periyotlar 180 günlük saatlik veriden, günlük 2 yıllık veriden; yalnız kapanmış mumlar."""
+    h = A.IV_HOURS.get(iv)
+    bars = A.to_hours(A.fetch_hourly(sym, 180), h) if h else A.fetch_daily(sym, "2y")
+    return A.closed_bars(iv, bars, now)
+
+
+def message(sym: str, p: dict, bars: list[dict], at: list, buy: list, sell: list, i: int) -> str:
+    iv = p["iv"]
+    side_buy = buy[i]
+    when = A.tr_time(bars[i]["t"], iv != "d") + (" mumu" if iv != "d" else "")
+    head = f"{'📈' if side_buy else '📉'} {sym} - AlphaTrend {'AL' if side_buy else 'SAT'} ({A.IV_LABEL[iv]})"
+    body = (A.prev_signal_text(bars, buy, sell, i) +
+            f"{when} kapanış {bars[i]['c']:.2f} ₺ · AlphaTrend {at[i]:.2f} · "
+            f"sabit ayar: çarpan {p['m']}, periyot {p['n']}, {'RSI' if p.get('nv') else 'MFI'}, {A.IV_LABEL[iv]}.")
+    return f"{head}\n{body}\n\nAnaliz aracıdır; yatırım tavsiyesi değildir."
+
+
+def check(pins: dict, sent: dict, now: float, dry: bool) -> tuple[int, list[str]]:
+    market = A.is_market_hours(now)
+    after_close = not market and now >= A.last_close(now) + SETTLE
+    hourly_due = market or after_close
+    new, errors = 0, []
+    for sym, p in sorted(pins.items()):
+        if not p.get("notify"):
+            continue
+        iv = p.get("iv", "d")
+        if not (hourly_due if iv in A.IV_HOURS else after_close):
+            continue
         try:
-            refresh_prices(db, t, client, years=YEARS)
-            if xu is None:
-                xu = xu100_series(db)
-            rows = db.price_history(t)
-            for sid in systems:
-                r = run_system(t, rows, sid, hourly=hourly_frame(t) if sid != "daily" else None, xu=xu)
-                for tr in r.get("trades", []):
-                    if tr["open"] and _is_recent(tr["entry_date"], now_ist):
-                        found.append({"system": sid, "ticker": t, "entry_date": tr["entry_date"], "entry": tr["entry"],
-                                      "stop": tr.get("stop_now"), "close": r.get("last_close")})
+            bars = pin_bars(sym, iv, now)
         except Exception as e:
-            errors.append(f"{t}: {e}")
-        if k % 25 == 0:
-            print(f"{k}/{len(tickers)} tarandı", flush=True)
-    return found, errors
-
-
-def message(s: dict) -> str:
-    lines = [f"🟢 GİR: {s['ticker']}", SYSTEMS[s["system"]]["spec"].name,
-             f"Sinyal mumu: {_stamp(s['entry_date'])}", f"Giriş: {s['entry']:.2f}  Son: {s['close']:.2f}"]
-    if s.get("stop"):
-        lines.append(f"Stop: {s['stop']:.2f}")
-    lines.append("Analiz aracıdır; yatırım tavsiyesi değildir.")
-    return "\n".join(lines)
+            errors.append(f"{sym}: {e}")
+            continue
+        if len(bars) < p["n"] + 10:
+            continue
+        at, buy, sell = A.compute(bars, p["m"], p["n"], bool(p.get("nv")))
+        last = sent.get(sym, 0)
+        for i in range(max(0, len(bars) - 2), len(bars)):
+            t = bars[i]["t"]
+            if t <= last or not (buy[i] or sell[i]):
+                continue
+            text = message(sym, p, bars, at, buy, sell, i)
+            print("---\n" + text, flush=True)
+            if dry:
+                continue
+            if not send_telegram(text):
+                print("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID tanımlı değil; gönderilmedi")
+                continue
+            sent[sym] = last = t
+            new += 1
+    return new, errors
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--tickers", nargs="*", help="yalnız bu hisseler (varsayılan: likit 200)")
+    ap = argparse.ArgumentParser(description="AlphaTrend pin bildirimi (Telegram)")
     ap.add_argument("--dry-run", action="store_true", help="Telegram'a gönderme, kaydı değiştirme")
+    ap.add_argument("--pins", help="pin dosyası (varsayılan: alerts/at_pins.json)")
+    ap.add_argument("--now", type=float, help="deneme için şimdiki zaman (epoch sn)")
     a = ap.parse_args(argv)
 
-    systems = [s.strip() for s in os.environ.get("ALERT_SYSTEMS", "at1h").split(",") if s.strip()]
-    db_path = Path(os.environ.get("ALERT_DB") or DEFAULT_DB)
-    state_path = Path(os.environ.get("ALERT_STATE") or db_path.parent / "alert_sent.json")
-    sent: dict = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
-
-    tickers = a.tickers or liquid_universe()["tickers"]
-    found, errors = scan(tickers, systems, Database(db_path))
-    print(f"{len(tickers)} hisse, {len(found)} açık yeni işlem, {len(errors)} hata")
-    for e in errors[:10]:
+    pins_path = Path(a.pins) if a.pins else PINS_FILE
+    pins = json.loads(pins_path.read_text(encoding="utf-8")) if pins_path.exists() else {}
+    state = Path(os.environ.get("ALERT_STATE") or Path.home() / ".bist_analiz" / "alert_sent.json")
+    sent: dict = {}
+    if state.exists():
+        try:
+            sent = {k: v for k, v in json.loads(state.read_text(encoding="utf-8")).items() if isinstance(v, (int, float))}
+        except ValueError:
+            sent = {}
+    now = a.now or time.time()
+    active = [s for s, p in pins.items() if p.get("notify")]
+    print(f"{len(pins)} sabit ayar, {len(active)} bildirim açık · seans {'içi' if A.is_market_hours(now) else 'dışı'}")
+    new, errors = check(pins, sent, now, a.dry_run)
+    for e in errors:
         print("  hata:", e)
-
-    new = 0
-    for s in found:
-        key = f"{s['system']}|{s['ticker']}|{s['entry_date']}"
-        if key in sent:
-            continue
-        text = message(s)
-        print("---\n" + text)
-        if a.dry_run:
-            continue
-        if send_telegram(text):
-            sent[key] = datetime.now().isoformat(timespec="minutes")
-            new += 1
-        else:
-            print("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID tanımlı değil; gönderilmedi")
     if not a.dry_run:
-        cutoff = time.time() - 30 * 86400  # 30 günden eski kayıtları at
-        sent = {k: v for k, v in sent.items() if datetime.fromisoformat(v).timestamp() > cutoff}
-        state_path.parent.mkdir(parents=True, exist_ok=True)
-        state_path.write_text(json.dumps(sent, ensure_ascii=False, indent=1), encoding="utf-8")
+        state.parent.mkdir(parents=True, exist_ok=True)
+        state.write_text(json.dumps(sent, indent=1), encoding="utf-8")
     print(f"{new} bildirim gönderildi")
-    # hisselerin çoğu hata verdiyse (kaynak engeli vb.) iş akışı kırmızı görünsün
-    return 1 if tickers and len(errors) > len(tickers) / 2 else 0
+    return 1 if active and len(errors) > len(active) / 2 else 0
 
 
 if __name__ == "__main__":

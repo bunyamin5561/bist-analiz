@@ -21,6 +21,23 @@ Veri kaynağı İş Yatırım'ın sitesidir (resmi API değil). Bankalar ve sigo
 
 "CSV içe aktar…" ile `sample_data/ornek_sirket.csv` dosyasını yükleyin (kurgusal şirket).
 
+## ◆ AlphaTrend en iyi ayar → tarama → Telegram bildirimi
+
+Portföy Takip (Android) uygulamasındaki akışın aynısı; hesap telefondaki kodla birebir aynı sonucu verir
+(`bist_analiz/core/at_best.py`, veri Yahoo: günlük 10 yıl, saatlik 730 gün).
+
+- **Grafik → ◆ AlphaTrend ayarı** (sağ panel): **🔍 En iyi ayarı bul** 448 ayarı dener
+  (1S/2S/4S/G × çarpan 0,5–3 × periyot 5–28 × MFI/RSI; saatlik verinin başladığı tarihten bugüne, sinyalden sonraki mumun
+  açılışında işlem, komisyon 0, skor = işlem cezalı getiri ya da risk). Satıra tıklayınca ayar uygulanır, **📌 Sabitle**
+  hisseye kaydeder, **🔔** Telegram bildirimini açar. Sabit ayarlı hisse açılınca ayar ve periyot kendiliğinden uygulanır.
+- **📡 AlphaTrend tarama** (http://127.0.0.1:8765/at): portföy (izleme listesi) / tüm hisseler / sabitler; her hisse
+  için 📌 sabit ayar ya da ★ en iyi ayarla son AL/SAT sinyali. Filtre, sıralama, toplu 🔔 aç/kapat.
+  En iyi ayarlar `~/.bist_analiz/at_best.json`'da 30 gün saklanır.
+- **Bildirim:** sabit ayarlar `alerts/at_pins.json`'a yazılır ve **kendiliğinden GitHub'a gönderilir** (git push).
+  GitHub Actions (`.github/workflows/telegram-alert.yml`) seans boyunca 15 dakikada bir 🔔 açık hisselerin kapanmış
+  mumlarına bakar; yeni AL/SAT sinyalini Telegram'a yollar (bilgisayar kapalıyken de). Kod: `bist_analiz/alert.py`.
+  Gerekli GitHub secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+
 ## Grafik ve ★ BIST Momentum Sistemi
 
 Grafik sayfası: ana sayfada hisse adına tıklayın ya da http://127.0.0.1:8765/chart?s=THYAO
