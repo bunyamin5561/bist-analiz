@@ -6,6 +6,13 @@
   "notify": false,
   "nv": true
  },
+ "ARASE": {
+  "iv": "d",
+  "m": 2.0,
+  "n": 5,
+  "notify": true,
+  "nv": false
+ },
  "ARCLK": {
   "iv": "d",
   "m": 1.25,
