@@ -20,6 +20,13 @@
   "notify": false,
   "nv": false
  },
+ "ARDYZ": {
+  "iv": "1h",
+  "m": 0.75,
+  "n": 28,
+  "notify": true,
+  "nv": false
+ },
  "ASELS": {
   "iv": "d",
   "m": 1.5,
@@ -27,12 +34,40 @@
   "notify": false,
   "nv": false
  },
+ "BASGZ": {
+  "iv": "d",
+  "m": 3.0,
+  "n": 9,
+  "notify": true,
+  "nv": true
+ },
  "BIMAS": {
   "iv": "2h",
   "m": 0.5,
   "n": 28,
   "notify": false,
   "nv": false
+ },
+ "ENKAI": {
+  "iv": "d",
+  "m": 1.5,
+  "n": 5,
+  "notify": true,
+  "nv": false
+ },
+ "GRSEL": {
+  "iv": "1h",
+  "m": 2.5,
+  "n": 7,
+  "notify": true,
+  "nv": false
+ },
+ "LKMNH": {
+  "iv": "1h",
+  "m": 1.25,
+  "n": 5,
+  "notify": true,
+  "nv": true
  },
  "MAVI": {
   "iv": "d",
@@ -47,6 +82,20 @@
   "n": 5,
   "notify": true,
   "nv": false
+ },
+ "ORGE": {
+  "iv": "2h",
+  "m": 0.75,
+  "n": 28,
+  "notify": true,
+  "nv": true
+ },
+ "RGYAS": {
+  "iv": "4h",
+  "m": 3.0,
+  "n": 28,
+  "notify": true,
+  "nv": true
  },
  "THYAO": {
   "iv": "2h",
