@@ -93,14 +93,20 @@ def best_info() -> dict:
 
 class GitSync:
     """Pin dosyası değişince birkaç saniye bekleyip (art arda değişiklikler tek commit olsun) yalnız o dosyayı commit
-    edip push eder. Diğer dosyalara dokunmaz."""
+    edip push eder. Diğer dosyalara dokunmaz.
+
+    Program birden çok yerde (bu bilgisayar, başka bilgisayar, GitHub Codespaces) çalışabildiği için pinler önce
+    GitHub'dan çekilir (pull): açılışta, pin değiştirmeden önce ve göndermeden önce."""
 
     DELAY = 4.0
+    PULL_EVERY = 20.0
 
     def __init__(self):
         self.lock = threading.Lock()
+        self.git_lock = threading.Lock()  # aynı anda tek git komutu
         self.timer: threading.Timer | None = None
         self.state, self.msg, self.time = "idle", "", None
+        self.last_pull = 0.0
 
     def snapshot(self) -> dict:
         with self.lock:
@@ -119,6 +125,29 @@ class GitSync:
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
                               timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
+    def _pull_locked(self) -> None:
+        r = self._git("pull", "--rebase", "--autostash", "-q", "origin", "HEAD", timeout=60)
+        if r.returncode != 0:
+            self._git("rebase", "--abort")
+            raise RuntimeError("GitHub'dan çekilemedi: " + ((r.stderr or r.stdout).strip().splitlines() or ["?"])[-1])
+        self.last_pull = time.time()
+
+    def pull(self, force: bool = False) -> bool:
+        """GitHub'daki son pinleri çeker (en fazla 20 sn'de bir). Ağ yoksa sessizce geçer."""
+        if not (ROOT / ".git").exists() or (not force and time.time() - self.last_pull < self.PULL_EVERY):
+            return False
+        with self.git_lock:
+            try:
+                self._pull_locked()
+                return True
+            except Exception:
+                self.last_pull = time.time()
+                return False
+
+    def pull_async(self) -> None:
+        if time.time() - self.last_pull >= self.PULL_EVERY:
+            threading.Thread(target=self.pull, daemon=True).start()
+
     def _run(self) -> None:
         with self.lock:
             self.state, self.msg = "running", "GitHub'a gönderiliyor…"
@@ -126,14 +155,16 @@ class GitSync:
         try:
             if not (ROOT / ".git").exists():
                 raise RuntimeError("Klasör bir git deposu değil")
-            self._git("add", "--", rel)
-            if self._git("diff", "--cached", "--quiet", "--", rel).returncode != 0:
-                r = self._git("commit", "-m", "Bildirim ayarları güncellendi", "--", rel)
+            with self.git_lock:
+                self._git("add", "--", rel)
+                if self._git("diff", "--cached", "--quiet", "--", rel).returncode != 0:
+                    r = self._git("commit", "-m", "Bildirim ayarları güncellendi", "--", rel)
+                    if r.returncode != 0:
+                        raise RuntimeError((r.stderr or r.stdout).strip().splitlines()[-1])
+                self._pull_locked()  # başka yerden gelen değişikliklerin üstüne
+                r = self._git("push", "origin", "HEAD")
                 if r.returncode != 0:
                     raise RuntimeError((r.stderr or r.stdout).strip().splitlines()[-1])
-            r = self._git("push", "origin", "HEAD")
-            if r.returncode != 0:
-                raise RuntimeError((r.stderr or r.stdout).strip().splitlines()[-1])
             state, msg = "ok", "GitHub'da güncel"
         except Exception as e:  # ağ yoksa vb.: bir sonraki değişiklikte yeniden denenir
             state, msg = "error", f"GitHub'a gönderilemedi: {e}"

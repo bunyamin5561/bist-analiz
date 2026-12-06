@@ -537,6 +537,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/sync":
                 return self._json(SYNC.snapshot())
             if path == "/api/at-pins":
+                at_store.SYNC.pull_async()  # başka yerdeki değişiklikler bir sonraki açılışta görünür
                 return self._json({"pins": at_store.load_pins(), "sync": at_store.SYNC.snapshot()})
             if path == "/api/at-best":
                 q = parse_qs(urlparse(self.path).query)
@@ -624,6 +625,7 @@ def main(argv: list[str] | None = None) -> None:
             webbrowser.open(url)
         return
     print(f"BIST Analiz çalışıyor: {url}  (kapatmak için bu pencereyi kapatın)", flush=True)
+    threading.Thread(target=at_store.SYNC.pull, kwargs={"force": True}, daemon=True).start()  # son pinleri GitHub'dan al
     # otomatik sistem taraması kapalı (sistemler arayüzden kaldırıldı)
     # threading.Thread(target=auto_scan_loop, daemon=True).start()
     if not args.no_browser:

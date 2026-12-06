@@ -1,0 +1,16 @@
+{
+  // GitHub Codespaces: BIST Analiz web arayüzünü bulutta çalıştırır (bu bilgisayar kapalıyken de).
+  // Codespace açılınca kütüphaneler kurulur, program başlar ve 8765 portu yalnız senin GitHub hesabına açık yönlendirilir.
+  "name": "BIST Analiz",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "hostRequirements": { "cpus": 2 },
+  "postCreateCommand": "pip install --user pandas numpy requests",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": { "label": "BIST Analiz", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": [".devcontainer/README.md"] }
+  }
+}

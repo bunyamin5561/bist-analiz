@@ -204,6 +204,7 @@ JOB = Job()
 
 def pins_post(body: dict) -> dict:
     """{symbol, pin|null} · {notifyAll: bool, symbols: [...]} · {pinBest: true, symbols: [...]}"""
+    store.SYNC.pull()  # başka yerde yapılan değişikliklerin üstüne yaz
     pins = store.load_pins()
     failed = []
     if "symbol" in body:
