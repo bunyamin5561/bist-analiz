@@ -6,6 +6,7 @@
   "hostRequirements": { "cpus": 2 },
   "postCreateCommand": "pip install --user pandas numpy requests",
   "postStartCommand": "bash .devcontainer/start.sh",
+  "postAttachCommand": "bash .devcontainer/start.sh",
   "forwardPorts": [8765],
   "portsAttributes": {
     "8765": { "label": "BIST Analiz", "onAutoForward": "openBrowser" }
