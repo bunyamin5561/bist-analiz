@@ -212,6 +212,16 @@ body { overflow: hidden; }
 .side-panels .panel-hd { flex-wrap: wrap; }
 .side { background: var(--bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; padding: 12px 8px; }
 .side .brand { padding: 2px 8px 12px; font-size: 18px; justify-content: space-between; }
+.side .brand > span:first-child { white-space: nowrap; flex: none; }
+.jobs { display: flex; flex-direction: column; gap: 3px; flex: 0 1 auto; min-width: 0; margin-left: 8px; font-size: 11px; font-weight: 500; color: var(--text-secondary); cursor: default; }
+.jobs .jb { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.jobs .jb span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.jobs .jb b { flex: none; }
+.jobs .jb b { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.jobs .spin { flex: none; width: 9px; height: 9px; border: 1.5px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: jspin .9s linear infinite; }
+.jobs .bar { height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.jobs .bar i { display: block; height: 100%; background: var(--accent); }
+@keyframes jspin { to { transform: rotate(360deg); } }
 .side .search { max-width: none; flex: 0 0 auto; margin-bottom: 10px; }
 .side .search input { padding: 9px 12px 9px 34px; background: var(--surface-1); }
 .side .search::before { content: "⌕"; position: absolute; left: 11px; top: 6px; font-size: 17px; color: var(--text-muted); }
@@ -375,6 +385,26 @@ body { overflow: hidden; }
 .ft .pc { font-size: 12px; width: 56px; } .ft tr.tot td { border-top: 2px solid var(--border); }
 .ft tbody tr:hover { background: var(--surface-2); }
 .co-scroll { overflow-x: auto; }
+.fh-sum { display: flex; gap: 22px; flex-wrap: wrap; margin: 4px 0 10px; }
+.fh-sum div b { display: block; font-size: 18px; font-weight: 650; color: var(--text-primary); letter-spacing: -.01em; }
+.fh-sum div span { font-size: 12px; color: var(--text-muted); }
+#fh-body .ft td:first-child { max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+#fh-body .ft td:first-child small { display: block; font-weight: 400; font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
+#fh-body .ft tr.gone td { opacity: .55; }
+.dv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 4px 0 12px; }
+.dv-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.dv-card .k { font-size: 12px; color: var(--text-muted); }
+.dv-card .v { font-size: 20px; font-weight: 650; color: var(--text-primary); letter-spacing: -.01em; margin: 2px 0; }
+.dv-card .s { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+.dv-card.hl { border-color: color-mix(in srgb, var(--accent, #2a7) 55%, var(--border)); }
+#dv-body h3 { font-size: 13px; font-weight: 650; margin: 14px 0 6px; }
+#dv-body .ft td small { display: block; font-size: 11px; color: var(--text-muted); font-weight: 400; }
+#dv-body details { margin: 8px 0 4px; }
+#dv-body details summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+#dv-body .note { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; margin-top: 6px; }
+.btn-sm { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); font: inherit; font-size: 12px;
+  padding: 4px 10px; border-radius: 7px; cursor: pointer; margin-left: 8px; } .btn-sm:hover { color: var(--text-primary); }
+.btn-sm:disabled { opacity: .5; cursor: default; }
 .co.no-fin .fin-only { display: none !important; }
 .co-nofin { background: var(--surface-1); border: 1px dashed var(--border); border-radius: 14px; padding: 18px; color: var(--text-secondary); font-size: 14px; }
 .co-chart svg text { font-size: 11px; }
@@ -447,6 +477,7 @@ body { overflow: hidden; }
 <div class="app" id="app">
 <aside class="side">
   <div class="brand"><span style="display:flex;gap:8px;align-items:center"><div class="brand-mark">B</div>BIST Analiz</span>
+    <span id="jobs" class="jobs hidden"></span>
 </div>
   <div class="search">
     <input id="search" placeholder="Ara" autocomplete="off">
@@ -591,6 +622,8 @@ body { overflow: hidden; }
       <nav class="co-nav" id="co-nav">
         <a data-go="co-top" class="on">Özet rapor</a>
         <a class="fin-only" data-go="co-mult">Piyasa çarpanları</a>
+        <a data-go="co-div">Temettü</a>
+        <a data-go="co-funds">Fon pozisyonları</a>
         <a class="fin-only" data-go="co-fin">Özet finansallar</a>
         <a class="fin-only" data-go="co-qc">Çeyreklik grafikler</a>
         <div class="co-grp fin-only">Finansal tablolar</div>
@@ -640,6 +673,17 @@ body { overflow: hidden; }
         </div>
 
         <div class="tiles fin-only" id="co-mult" style="margin-top:16px"><div id="tiles" style="display:contents"></div></div>
+        <div class="card" id="co-div" style="margin-bottom:16px">
+          <div class="co-sec-hd"><h2>Temettü</h2><span class="spacer"></span><span class="sub" id="dv-st"></span>
+            <button class="btn-sm" id="dv-upd" title="İş Yatırım'dan yeniden çek">Güncelle</button></div>
+          <div id="dv-body"><div class="sub" style="padding:14px 0">Yükleniyor…</div></div>
+        </div>
+        <div class="card" id="co-funds" style="margin-bottom:16px">
+          <div class="co-sec-hd"><h2>Fon pozisyonları</h2><span class="spacer"></span><span class="sub" id="fh-st"></span>
+            <button class="btn-sm" id="fh-upd" title="KAP'tan yeni aylık portföy raporlarını indir">Güncelle</button></div>
+          <div class="sub" id="fh-sum"></div>
+          <div class="co-scroll" id="fh-body"></div>
+        </div>
         <div class="co-nofin hidden" id="co-nofin"></div>
         <div class="card fin-only" id="co-fin">
           <div class="co-sec-hd"><h2>Özet finansallar</h2><span class="spacer"></span>
@@ -659,7 +703,7 @@ body { overflow: hidden; }
         <div class="card fin-only" id="co-tables">
           <div class="co-sec-hd"><h2>Finansal tablolar</h2><span class="spacer"></span>
             <div class="seg" id="ft-tab"><button data-t="bs" class="on">Bilanço</button><button data-t="is">Gelir tablosu</button><button data-t="cf">Nakit akım</button></div></div>
-          <div class="sub">Milyon TL · gelir ve nakit akım kalemleri çeyreklik (dönemsel), bilanço dönem sonu</div>
+          <div class="sub">TL · gelir ve nakit akım kalemleri çeyreklik (dönemsel), bilanço dönem sonu</div>
           <div class="co-scroll" id="ft-body"></div>
         </div>
 
@@ -954,7 +998,153 @@ async function openCompany(t, force = false, push = true) {
   renderCompany();
   loadPrices(current.ticker);
   loadToday(current.ticker);
+  loadFunds(current.ticker);
+  loadDivs(current.ticker);
 }
+
+// ---------- fon pozisyonları (KAP aylık portföy dağılım raporlarından) ----------
+let fhAll = false, fhData = null, fhTimer = null;
+async function loadFunds(t) {
+  clearTimeout(fhTimer);
+  if (fhData?.ticker !== t) { fhAll = false; $('#fh-body').innerHTML = '<div class="sub" style="padding:14px 0">Yükleniyor…</div>'; $('#fh-sum').innerHTML = ''; }
+  let d;
+  try { d = await api('/api/fund-holdings/' + encodeURIComponent(t)); } catch (e) { $('#fh-body').innerHTML = `<div class="sub">${esc(e.message)}</div>`; return; }
+  if (current?.ticker !== t) return;
+  fhData = d; renderFunds();
+  if (d.status?.running) fhTimer = setTimeout(() => current?.ticker === t && loadFunds(t), 8000);  // indirme sürerken tazele
+}
+function renderFunds() {
+  const d = fhData, st = d.status || {}, lots = v => v == null ? '—' : nf(0).format(v);
+  $('#fh-st').textContent = st.running ? `KAP raporları indiriliyor${st.total ? ` · ${st.done}/${st.total}` : '…'}`
+    : st.error ? 'Güncellenemedi: ' + st.error : st.last_update ? 'Son kontrol ' + new Date(st.last_update * 1000).toLocaleDateString('tr-TR') : '';
+  $('#fh-upd').disabled = !!st.running;
+  if (!d.rows.length) {
+    $('#fh-sum').innerHTML = '';
+    $('#fh-body').innerHTML = `<div class="sub" style="padding:14px 0">${st.running ? 'Raporlar indiriliyor; ilk indirme uzun sürebilir (yüzlerce fon raporu).' :
+      st.reports ? 'Son raporlarda bu hisseyi tutan fon bulunamadı.' : 'Henüz fon verisi yok. "Güncelle" ile KAP\'tan indirin.'}</div>`;
+    return;
+  }
+  const chgLots = d.total_lots - d.prev_total_lots;
+  const cell = (k, v) => `<div><b class="num">${v}</b><span>${k}</span></div>`;
+  $('#fh-sum').innerHTML = `<div class="fh-sum">${cell('fon', d.funds)}${cell('toplam lot', lots(d.total_lots))}${cell('piyasa değeri', '₺' + fmtTL(d.total_value))}
+    ${d.float_pct != null ? cell('sermayeye oranı', fmtPct(d.float_pct, 2)) : ''}
+    ${d.prev_total_lots ? cell('önceki rapora göre', `<span class="${chgLots >= 0 ? 'up' : 'down'}">${chgLots >= 0 ? '+' : '−'}${lots(Math.abs(chgLots))} lot</span>`) : ''}</div>
+    <div class="sub">${esc(d.period || '')} itibarıyla KAP portföy dağılım raporları (aylık; serbest fonlarda haftalık). Değişim: fonun yaklaşık bir ay önceki raporuna göre.</div>`;
+  const rows = fhAll ? d.rows : d.rows.slice(0, 15);
+  const chg = x => { if (x.prev_lots == null) return '<span class="muted">—</span>';
+    const c = x.lots - x.prev_lots; if (!c) return '<span class="muted">0</span>';
+    if (!x.prev_lots) return '<span class="up">yeni</span>';
+    if (!x.lots) return '<span class="down">çıktı</span>';
+    return `<span class="${c > 0 ? 'up' : 'down'}">${c > 0 ? '+' : '−'}${lots(Math.abs(c))} <small>(${c > 0 ? '+' : '−'}${fmtPct(Math.abs(c / x.prev_lots), 0)})</small></span>`; };
+  $('#fh-body').innerHTML = `<table class="ft"><thead><tr><th>Fon</th><th>Lot</th><th>Değer (TL)</th><th title="Hissenin fonun net varlığı içindeki payı">Fondaki ağırlık</th><th>Lot değişimi</th><th>Rapor</th></tr></thead><tbody>${
+    rows.map(x => `<tr class="${x.lots ? '' : 'gone'}"><td title="${esc(x.title)}">${esc(x.fund)}<small>${esc(x.title)}</small></td><td>${lots(x.lots)}</td><td>${lots(x.value)}</td>
+      <td>${x.weight == null ? '—' : fmtPct(x.weight, 2)}</td><td>${chg(x)}</td>
+      <td><a href="${x.url}" target="_blank" rel="noopener" class="muted">${x.asof ? x.asof.split('-').reverse().join('.') : 'KAP'} ↗</a></td></tr>`).join('')}</tbody></table>
+    ${d.rows.length > 15 ? `<button class="btn-sm" id="fh-more" style="margin:10px 0 0">${fhAll ? 'Daha az göster' : `Tümünü göster (${d.rows.length})`}</button>` : ''}`;
+}
+$('#fh-body').addEventListener('click', e => { if (e.target.id === 'fh-more') { fhAll = !fhAll; renderFunds(); } });
+$('#fh-upd').addEventListener('click', async () => {
+  $('#fh-upd').disabled = true;
+  try { await api('/api/fund-holdings/update', {days: 45}); } catch (e) { /* durum satırında görünür */ }
+  if (current) loadFunds(current.ticker);
+});
+
+// ---------- süren veri çekme işleri (sol üstte, programın adının sağında) ----------
+let jobsTimer = 0;
+async function pollJobs() {
+  clearTimeout(jobsTimer);
+  let jobs = [];
+  try { jobs = await api('/api/jobs'); } catch (e) { /* program kapalı/yeniden başlıyor */ }
+  const el = $('#jobs');
+  el.classList.toggle('hidden', !jobs.length);
+  el.title = jobs.map(j => `${j.name}${j.total ? `: ${j.done}/${j.total}` : '…'}${j.detail ? ' · ' + j.detail : ''}`).join('\n');
+  el.innerHTML = jobs.map(j => { const p = j.total ? Math.min(100, Math.round(j.done / j.total * 100)) : null;
+    return `<div><div class="jb"><i class="spin"></i><span>${esc(j.short || j.name)}</span> <b>${p == null ? '…' : '%' + p}</b></div>${p == null ? '' : `<div class="bar"><i style="width:${p}%"></i></div>`}</div>`; }).join('');
+  jobsTimer = setTimeout(pollJobs, jobs.length ? 3000 : 10000);
+}
+pollJobs();
+
+// ---------- temettü (İş Yatırım şirket kartı + sermaye artırımları; portfoytakip ile aynı hesap) ----------
+let dvData = null, dvAll = false;
+async function loadDivs(t, force = false) {
+  if (dvData?.ticker !== t) { dvAll = false; dvData = null; $('#dv-body').innerHTML = '<div class="sub" style="padding:14px 0">Yükleniyor…</div>'; $('#dv-st').textContent = ''; }
+  $('#dv-upd').disabled = true;
+  let d;
+  try { d = await api('/api/dividends/' + encodeURIComponent(t) + (force ? '?force=1' : '')); }
+  catch (e) { if (current?.ticker === t) { $('#dv-body').innerHTML = `<div class="sub">${esc(e.message)}</div>`; $('#dv-upd').disabled = false; } return; }
+  if (current?.ticker !== t) return;
+  dvData = d; $('#dv-upd').disabled = false; renderDivs();
+}
+function renderDivs() {
+  const d = dvData; if (!d || current?.ticker !== d.ticker) return;
+  const price = (coToday && !coToday.error ? coToday.price : null) ?? current.price;
+  const ps = v => v == null ? '—' : '₺' + nf(4).format(v), yld = v => price && v != null ? fmtPct(v / price, 2) : '—';
+  const dt = o => o ? String(o).replace(/(\d{4})(\d\d)(\d\d)/, '$3.$2.$1') : '';
+  const cap = v => v == null ? '—' : fmtTL(v);
+  $('#dv-st').textContent = d.error ? d.error : d.fetched ? 'İş Yatırım · ' + new Date(d.fetched * 1000).toLocaleDateString('tr-TR') : '';
+  if (!d.history.length) { $('#dv-body').innerHTML = '<div class="sub" style="padding:14px 0">Bu hisse için temettü kaydı bulunamadı.</div>'; return; }
+  const ly = d.last_year, nx = d.next_year, f = d.future;
+  const card = (k, v, s, hl) => `<div class="dv-card${hl ? ' hl' : ''}"><div class="k">${k}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`;
+  let cards = '';
+  cards += ly ? card(`${ly.year} yılı temettüsü`, ps(ly.gross),
+      `brüt · net ${ps(ly.net)}<br>${ly.count > 1 ? ly.count + ' taksit toplamı' : 'Tek ödeme · ' + esc(ly.dates[0])}${ly.adjusted ? ' · bugünkü sermayeye göre düzeltildi' : ''}`)
+    : card('Son temettü yılı', '—', 'Tamamlanmış temettü ödemesi yok.');
+  cards += card('Aynı temettü gelecek yıl verilirse', yld(nx.gross),
+    `güncel fiyata (₺${price != null ? fmtNum(price) : '—'}) göre brüt verim · net ${yld(nx.net)}<br>${
+      nx.source === 'announced' ? 'Açıklanan temettü (' + esc(nx.upcoming.map(u => u.date || 'tarih belli değil').join(', ')) + ')'
+      : nx.source === 'last_year' ? `${nx.base_year} ödemesinin tekrarı varsayıldı (${ps(nx.gross)})` : 'Son iki yılda temettü ödemedi → beklenmiyor'}`, true);
+  if (f) {
+    const chg = f.last_paid > 0 && f.final_total > 0 ? ` (${f.final_total >= f.last_paid ? '+' : '−'}${fmtPct(Math.abs(f.final_total / f.last_paid - 1), 0)})` : '';
+    cards += card(`Future temettü · ${f.target_year} tahmini`, yld(f.per_share),
+      `güncel fiyata göre brüt verim · net ${yld(f.per_share != null ? f.per_share * f.net_factor : null)}<br>Hisse başı ${ps(f.per_share)} brüt · net ${ps(f.per_share != null ? f.per_share * f.net_factor : null)}<br>Toplam ₺${fmtTL(f.final_total)} · ${f.last_pay_year} ödenen ₺${fmtTL(f.last_paid)}${chg}<br>${
+        f.announced_total != null ? 'Açıklanmış temettü esas alındı; tahmin: ' + ps(f.estimate_per_share)
+        : f.growth != null ? `${f.last_pay_year} toplamı × ${nf(2).format(f.growth)} büyüme (satış ve brüt kâr, son 4 çeyrek)` : f.note ? esc(f.note) : ''}`);
+  }
+  let h = `<div class="dv-cards">${cards}</div>`;
+  const up = d.history.filter(x => x.planned);
+  if (up.length) h += `<h3>Planlanan</h3><table class="ft"><tbody>${up.map(x => `<tr><td>${esc(x.date || 'Tarih belli değil')}</td><td>${ps(x.gross)} brüt</td><td>${x.yield_pct != null ? 'Verim %' + nf(2).format(x.yield_pct) : ''}</td></tr>`).join('')}</tbody></table>`;
+  if (f && f.rows.length) {
+    const p = (v, n = 1) => v == null ? '—' : fmtPct(v, n);
+    const ip = f.implied_payout, ap = f.avg_to_net;
+    h += `<details><summary>Future temettü hesabı</summary>
+      <h3>Geçmiş oranlar (ödeme yılı ↔ önceki mali yıl)</h3>
+      <table class="ft"><thead><tr><th>Yıl</th><th>Ödenen</th><th>/Satış</th><th>/Brüt kâr</th><th>/Net kâr</th><th>Ağırlık</th></tr></thead><tbody>${
+        f.rows.map(r => `<tr><td>${r.year}</td><td>₺${fmtTL(r.paid)}</td><td>${p(r.to_sales, 2)}</td><td>${p(r.to_gross)}</td><td>${p(r.to_net, 0)}</td><td>${nf(2).format(r.weight)}</td></tr>`).join('')}
+        <tr><td><b>Ort.</b></td><td></td><td><b>${p(f.avg_to_sales, 2)}</b></td><td><b>${p(f.avg_to_gross)}</b></td><td><b>${p(f.avg_to_net, 0)}</b></td><td></td></tr></tbody></table>
+      <h3>Baz: ${esc(f.base_label)}</h3>
+      <table class="ft"><tbody>
+        <tr><td>Satış ₺${fmtTL(f.base.sales)} × ${p(f.avg_to_sales, 2)}</td><td>₺${fmtTL(f.est_sales)}</td></tr>
+        <tr><td>Brüt kâr ₺${fmtTL(f.base.gross)} × ${p(f.avg_to_gross)}</td><td>₺${fmtTL(f.est_gross)}</td></tr>
+        <tr><td>Net kâr ₺${fmtTL(f.base.net)} × ${p(f.avg_to_net, 0)}</td><td>₺${fmtTL(f.est_net)}</td></tr>
+        <tr><td>Kâr modeli (${f.note ? 'tahmin' : 'geometrik ortalama'}) → yalnız ödeme kararı</td><td>₺${fmtTL(f.model_total)}</td></tr>
+        <tr><td><b>Tahmin: ${f.last_pay_year} ödenen ₺${fmtTL(f.last_paid)} × ${f.growth != null ? nf(2).format(f.growth) + ' büyüme' : '—'}</b></td><td><b>₺${fmtTL(f.estimate)}</b></td></tr>
+        <tr><td>Dağıtım oranı: tahminin ima ettiği / geçmiş ortalama</td><td>${p(ip, 0)} / ${p(ap, 0)}</td></tr></tbody></table>
+      <div class="note">${ip != null && ap ? (ip / ap > 1.5 ? '⚠ Ortalamanın çok üstünde: net kâr düşmüş. Şirket yasal kâr/yedekten dağıtmazsa tahmin iyimser. '
+        : ip / ap < 0.67 ? '⚠ Ortalamanın çok altında: net kâr artmış, satış ve brüt kâr oranları tahmini aşağı çekiyor. ' : '✓ Dağıtım oranı ortalamayla uyumlu. ') : ''}
+        Temettü dağıtılmayan yıllar atlanır; yeni yıllar daha ağır sayılır (1/yaş); yalnız 2022 ve sonrası mali yıllar (enflasyon muhasebesi).
+        Satış ve brüt kâr tahmini net kâr tahmininin en fazla 2 katı sayılır. Kâr modeli sıfırsa (geçen yıl ödemedi, zarar, oran yok) temettü beklenmez;
+        aksi halde tutar = geçen yıl ödenen × büyüme (son 4 çeyrek / önceki mali yıl, satış ve brüt kârın geometrik ortalaması, 0,5–2 kat).
+        Backtest (210 hisse, 551 vaka, 2024-2026, önceki yılın 1 Aralık'ında bilinenle): ödeyip ödemeyeceği %78 doğru; ±%25 isabet %43
+        (kâr modelinin tutarıyla %42, geçen yılın tekrarıyla %33). İkisi de ödediğinde tutarda medyan sapma %45, yarısı ±%50 içinde. Yön gösterir, kesin değildir.</div>
+    </details>`;
+  }
+  const past = d.history.filter(x => !x.planned), rows = dvAll ? past : past.slice(0, 12);
+  h += `<h3>Geçmiş dağıtımlar</h3><div class="co-scroll"><table class="ft"><thead><tr><th>Tarih</th><th>Hisse başı brüt</th><th>Net</th><th title="O günkü sermaye bugünkünden farklıysa hisse başı tutarın bugünkü sermayeye göre karşılığı">Bugünkü sermayeye göre</th><th title="Dağıtım günündeki fiyata göre">Verim</th><th>Dağıtma oranı</th><th>Toplam</th></tr></thead><tbody>${
+    rows.map(x => { const same = x.capital == null || d.capital_now == null || Math.abs(x.capital - d.capital_now) <= 1;
+      return `<tr><td>${esc(x.date)}</td><td>${ps(x.gross)}</td><td>${ps(x.net)}</td>
+        <td>${same ? '<span class="muted">aynı</span>' : ps(x.gross_today) + `<small>sermaye ${cap(x.capital)}</small>`}</td>
+        <td>${x.yield_pct != null ? '%' + nf(2).format(x.yield_pct) : '—'}</td><td>${x.payout != null ? '%' + nf(0).format(x.payout) : '—'}</td><td>₺${fmtTL(x.total)}</td></tr>`; }).join('')}</tbody></table></div>
+    ${past.length > 12 ? `<button class="btn-sm" id="dv-more" style="margin:10px 0 0">${dvAll ? 'Daha az göster' : `Tümünü göster (${past.length})`}</button>` : ''}`;
+  if (d.capital_changes.length) {
+    const pc = v => '%' + nf(v % 1 ? 2 : 0).format(v);
+    h += `<h3>Sermaye değişimleri</h3><table class="ft"><tbody>${d.capital_changes.map(e => `<tr><td>${dt(e.order)}</td><td>${
+      [e.bonus_pct > 0 ? pc(e.bonus_pct) + ' bedelsiz' : '', e.rights_pct > 0 ? pc(e.rights_pct) + ' bedelli' : ''].filter(Boolean).join(' + ')}</td><td>${cap(e.cap_before)} → ${cap(e.cap_after)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  h += `<div class="note">Güncel sermaye ${cap(d.capital_now)}. Hisse başı tutarlar brüttür ve dağıtım günündeki sermayeye göredir; verim hesabında bugünkü sermayeye çevrilir (bedelsizden sonra hisse başı tutar küçülür). Net = stopaj sonrası. Kaynak: İş Yatırım şirket kartı ve sermaye artırımları.</div>`;
+  $('#dv-body').innerHTML = h;
+}
+$('#dv-body').addEventListener('click', e => { if (e.target.id === 'dv-more') { dvAll = !dvAll; renderDivs(); } });
+$('#dv-upd').addEventListener('click', () => current && loadDivs(current.ticker, true));
 
 function tile(k, v, s = '', meter = null, hist = '') {
   return `<div class="tile${hist ? ' has-hist' : ''}"${hist ? ` data-h="${hist}" data-l="${k}"` : ''}><div class="k">${k}</div><div class="v num">${v}</div><div class="s">${s}</div>
@@ -1077,6 +1267,7 @@ function renderHead() {
   $('#c-price').textContent = price != null ? '₺' + fmtNum(price) : '—';
   const ce = $('#c-chg'); ce.className = 'chg ' + (chg == null ? 'flat' : chg > 0 ? 'up' : chg < 0 ? 'down' : 'flat');
   ce.textContent = chg == null ? '—' : (chg >= 0 ? '+' : '−') + fmtPct(Math.abs(chg), 2);
+  if (dvData) renderDivs();  // verim güncel fiyata göre
   $('#c-time').textContent = d?.time ? `${dmy(d.time)}, ${hm(d.time)} · ~15 dk gecikmeli` : last ? fmtDate(last.date) + ' kapanışı' : '';
   const it = (k, v) => `<span>${k}: <b class="num">${v}</b></span>`;
   $('#co-stats').innerHTML = d
@@ -1162,7 +1353,7 @@ function candleChart(bars, lab, prevClose = null) {
 }
 
 // ---------- özet finansallar ----------
-const mn = v => v == null ? '—' : nf(0).format(v / 1e6);
+const mn = v => v == null ? '—' : nf(0).format(v);  // finansallar kısaltmadan, tam TL
 const per = p => p.replace('Q', '/').replace(/\/(\d)$/, (_, q) => '/' + q * 3);
 function chgCell(a, b) {
   if (a == null || b == null || !b || (a < 0) !== (b < 0)) return '<td class="pc muted">N/A</td>';
@@ -1180,7 +1371,7 @@ function renderFin() {
               ['Finansal borçlar', p => p.total_debt], ['Net borç', p => p.net_debt], ['Özkaynaklar', p => p.equity]];
   // bilanço dönem sonu bakiyesidir: çeyrek modunda önceki çeyrekle, son 4 çeyrek modunda bir yıl önceyle karşılaştırılır
   const bq = finMode === 'ttm' ? (yi >= 0 ? qs[yi] : null) : pq;
-  const head = (t, a, b, note) => `<thead><tr><th>${t}<small>Milyon TL${note ? ' · ' + note : ''}</small></th><th>${a}</th><th>${b}</th><th class="pc">%</th></tr></thead>`;
+  const head = (t, a, b, note) => `<thead><tr><th>${t}<small>TL${note ? ' · ' + note : ''}</small></th><th>${a}</th><th>${b}</th><th class="pc">%</th></tr></thead>`;
   const isT = `<table class="ft">${head('Özet gelir tablosu', per(cur.period), yi >= 0 ? per(qs[yi].period) : '—', finMode === 'ttm' ? 'son 4 çeyrek toplamı' : 'çeyreklik')}<tbody>${IS.map(([l, k]) => {
     const a = flow(k, i), b = yi >= 0 ? flow(k, yi) : null;
     return `<tr><td>${l}</td><td>${mn(a)}</td><td>${mn(b)}</td>${chgCell(a, b)}</tr>`; }).join('')}</tbody></table>`;
@@ -1789,6 +1980,8 @@ const ST_ALL = [
   ['b_cash', 'Nakit', 'tl', 'Bilanço'], ['b_current_assets', 'Dönen varlıklar', 'tl', 'Bilanço'], ['b_total_assets', 'Toplam varlıklar', 'tl', 'Bilanço'],
   ['b_total_debt', 'Finansal borç', 'tl', 'Bilanço'], ['b_net_debt', 'Net borç', 'tl', 'Bilanço'], ['b_total_liabilities', 'Toplam yükümlülük', 'tl', 'Bilanço'],
   ['b_equity', 'Özkaynaklar', 'tl', 'Bilanço'],
+  ['dy', 'Temettü verimi', 'p2', 'Temettü'], ['dy_net', 'Net temettü verimi', 'p2', 'Temettü'], ['div_next', 'Temettü (hisse başı)', 'ps', 'Temettü'],
+  ['dy_f', 'Future verimi', 'p2', 'Temettü'], ['div_future', 'Future (hisse başı)', 'ps', 'Temettü'], ['div_year', 'Son temettü yılı', 'yr', 'Temettü'],
   ['t_revenue', 'Satışlar', 'tl', 'Gelir tablosu'], ['t_gross_profit', 'Brüt kâr', 'tl', 'Gelir tablosu'], ['t_ebit', 'Esas faaliyet kârı', 'tl', 'Gelir tablosu'],
   ['t_ebitda', 'FAVÖK', 'tl', 'Gelir tablosu'], ['t_monetary_gain_loss', 'Parasal kazanç', 'tl', 'Gelir tablosu'], ['t_net_income', 'Net kâr', 'tl', 'Gelir tablosu'],
   ['t_operating_cash_flow', 'İşletme nakit akışı', 'tl', 'Nakit akım'], ['t_capex', 'Yatırım harcaması', 'tl', 'Nakit akım'],
@@ -1804,9 +1997,10 @@ const ST_TABS = {
   'Bilanço': ['b_cash', 'b_current_assets', 'b_total_assets', 'b_total_debt', 'b_net_debt', 'b_total_liabilities', 'b_equity'],
   'Gelir tablosu': ['t_revenue', 't_gross_profit', 't_ebit', 't_ebitda', 't_monetary_gain_loss', 't_net_income'],
   'Nakit akım': ['t_operating_cash_flow', 't_capex', 't_fcf', 't_dividends_paid'],
+  'Temettü': ['price', 'dy', 'dy_net', 'div_next', 'dy_f', 'div_future', 'div_year', 'market_cap'],
   'Özel': null,
 };
-const ST_TAB_NOTE = {'Bilanço': 'son çeyrek sonu', 'Gelir tablosu': 'son 4 çeyrek toplamı', 'Nakit akım': 'son 4 çeyrek toplamı',
+const ST_TAB_NOTE = {'Temettü': 'verim güncel fiyata göre brüt · temettü: son temettü yılı tekrarlanırsa (açıklanmış varsa o) · future: kâra dayalı gelecek yıl tahmini · kaynak İş Yatırım', 'Bilanço': 'son çeyrek sonu', 'Gelir tablosu': 'son 4 çeyrek toplamı', 'Nakit akım': 'son 4 çeyrek toplamı',
   'Büyüme': 'son 4 çeyrek / önceki 4 çeyrek · özkaynak: bir yıl önceye göre'};
 let stTab = localStorage.getItem('st-tab') || 'Getiri';
 const ST_SETS = {
@@ -1815,7 +2009,8 @@ const ST_SETS = {
   'Değerleme': ['sector', 'price', 'change', 'score', 'fk', 'pd_dd', 'fd_favok', 'fd_satis', 'disc', 'market_cap'],
   'Getiri + puan': ['sector', 'price', 'change', 'r_w', 'r_m', 'r_y', 'score', 'fk', 'fd_favok'],
 };
-const ST_FA_KEYS = new Set(ST_ALL.filter(c => !['Genel', 'Getiri', ''].includes(c[3])).map(c => c[0]));
+const ST_FA_KEYS = new Set(ST_ALL.filter(c => !['Genel', 'Getiri', '', 'Temettü'].includes(c[3])).map(c => c[0]));
+const ST_DIV_KEYS = new Set(ST_ALL.filter(c => c[3] === 'Temettü').map(c => c[0]));
 let stShow = JSON.parse(localStorage.getItem('st-show') || 'null') || (localStorage.getItem('st-cols') === 'fa' ? ST_SETS['Temel'] : ST_SETS['Fiyat']);
 function stColumns() {
   const keys = ST_TABS[stTab] || stShow;
@@ -1831,7 +2026,7 @@ function setShow(list) { stShow = list; localStorage.setItem('st-show', JSON.str
 function renderColMenu() {
   const grp = g => ST_ALL.filter(c => c[3] === g).map(([k, l]) => `<label><input type="checkbox" data-c="${k}" ${stShow.includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join('');
   $('#col-menu').innerHTML = `<div class="cm-sets">${Object.keys(ST_SETS).map(n => `<button data-set="${esc(n)}">${esc(n)}</button>`).join('')}</div>` +
-    ['Genel', 'Getiri', 'Temel', 'Bilanço', 'Gelir tablosu', 'Nakit akım'].map(g => `<div class="cm-grp">${g}</div><div class="cm-list">${grp(g)}</div>`).join('');
+    ['Genel', 'Getiri', 'Temel', 'Temettü', 'Bilanço', 'Gelir tablosu', 'Nakit akım'].map(g => `<div class="cm-grp">${g}</div><div class="cm-list">${grp(g)}</div>`).join('');
   $('#col-btn').textContent = `☰ Sütunlar (${stShow.length})`;
 }
 $('#col-btn').addEventListener('click', e => { e.stopPropagation(); $('#col-menu').classList.toggle('hidden'); });
@@ -1878,7 +2073,25 @@ async function loadScr() {
   return SCR_LOADING;
 }
 // canlı fiyat + kayıtlı temel veriler: F/K, PD/DD fiyatla, FD/FAVÖK piyasa değeri farkıyla güncellenir
+// temettü özetleri (tüm hisseler; arka planda toplanır)
+let DIV = null, DIV_ST = {}, DIV_LOADING = null, divTimer = 0;
+function loadDiv() {
+  if (DIV_LOADING) return DIV_LOADING;
+  DIV_LOADING = api('/api/dividend-summary').then(d => {
+    DIV = d.rows; DIV_ST = d.status || {}; DIV_LOADING = null; renderStocks();
+    clearTimeout(divTimer); if (DIV_ST.running) divTimer = setTimeout(loadDiv, 15000);
+  }).catch(e => { DIV_LOADING = null; DIV_ST = {error: e.message}; });
+  return DIV_LOADING;
+}
+function withDiv(s) {
+  const v = DIV && DIV[s.ticker]; if (!DIV) return s;
+  const px = s.price, y = x => x != null && px ? x / px : null;
+  if (!v) { const z = DIV_ST.running ? null : 0;  // toplama bitince kartı olmayan = temettü yok
+    return {...s, dy: z, dy_net: z, div_next: z, dy_f: null, div_future: null, div_year: null}; }
+  return {...s, ...v, dy: y(v.div_next), dy_net: y(v.div_next_net), dy_f: y(v.div_future)};
+}
 function withFa(s) {
+  s = withDiv(s);
   const f = SCR && SCR[s.ticker]; if (!f) return s;
   const r = f.price && s.price ? s.price / f.price : 1, o = {...s, ...f, price: s.price, market_cap: s.market_cap ?? f.market_cap, name: s.name, sector: s.sector};
   if (f.fk != null) o.fk = f.fk * r;
@@ -1928,6 +2141,8 @@ function renderStocks() {
   const active = afActive();
   const cols = stColumns();
   if ((active || cols.some(c => ST_FA_KEYS.has(c[0]))) && !SCR) loadScr();
+  const divCols = cols.some(c => ST_DIV_KEYS.has(c[0]));
+  if (divCols && !DIV) loadDiv();
   const txt = $('#st-text').value.trim().toLocaleUpperCase('tr-TR'), fl = favs();
   $('#st-title').textContent = stSector || 'Hisseler';
   let rows = MKT.stocks.filter(s => (!stSector || s.sector === stSector)
@@ -1947,6 +2162,7 @@ function renderStocks() {
   $('#st-table thead').innerHTML = '<tr>' + cols.map(([k, l, t]) => `<th data-k="${k}" class="${t === 'rn' ? 'rn' : ['l', 'tk'].includes(t) ? 'l' : ''}">${
     t === 'tk' ? `${rows.length} hisse` : l}${stSort === k ? (stDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
   if (ST_TAB_NOTE[stTab]) $('#st-sub').insertAdjacentHTML('beforeend', ` · <b>${esc(stTab)}:</b> ${esc(ST_TAB_NOTE[stTab])}`);
+  if (divCols) $('#st-sub').insertAdjacentHTML('beforeend', !DIV ? ' · Temettü verisi yükleniyor…' : DIV_ST.running ? ` · Temettü verisi İş Yatırım'dan toplanıyor: ${DIV_ST.done}/${DIV_ST.total} (ilk seferde ~30 dk; 3 günde bir yenilenir)` : DIV_ST.error ? ' · Temettü verisi: ' + esc(DIV_ST.error) : '');
   $('#st-table tbody').innerHTML = rows.slice(0, 700).map((s, ri) => `<tr data-t="${s.ticker}">` + cols.map(([k, , t]) =>
     t === 'rn' ? `<td class="rn">${ri + 1}</td>` : t === 'fav' ? `<td class="l"><button class="star ${fl.includes(s.ticker) ? 'on' : ''}" data-star="${s.ticker}">${fl.includes(s.ticker) ? '★' : '☆'}</button></td>`
     : t === 'tk' ? `<td class="l tkc">${logo(s.ticker)}<a class="tk" href="/chart?s=${s.ticker}" target="_blank" title="${esc(s.name)} · grafiği aç"><b>${s.ticker}</b></a></td>`
@@ -1955,6 +2171,9 @@ function renderStocks() {
     : t === '%' ? `<td>${pctTxt(s[k])}</td>`
     : t === 'x' ? `<td class="num">${xf(s[k])}</td>`
     : t === 'p' ? `<td class="num ${s[k] == null ? '' : s[k] >= 0 ? '' : 'down'}">${s[k] == null ? '—' : fmtPct(s[k], 0)}</td>`
+    : t === 'yr' ? `<td class="num">${s[k] ?? '—'}</td>`
+    : t === 'p2' ? `<td class="num">${s[k] == null ? '—' : fmtPct(s[k], 2)}</td>`
+    : t === 'ps' ? `<td class="num">${s[k] == null ? '—' : fmtNum(s[k], 2)}</td>`
     : t === 'i' ? `<td class="num">${s[k] == null ? '—' : fmtNum(s[k], k === 'score' ? 0 : 0)}</td>`
     : t === 'disc' ? `<td class="num disc ${s.disc == null ? '' : s.disc >= 0 ? 'up' : 'down'}" title="${esc(Object.entries(s.discBy || {}).map(([k, v]) => `${{fk: 'F/K', pd_dd: 'PD/DD', fd_favok: 'FD/FAVÖK'}[k]}: sektörden %${Math.round(Math.abs(v) * 100)} ${v >= 0 ? 'ucuz' : 'pahalı'}`).join(' · '))}">${s.disc == null ? '—' : (s.disc >= 0 ? '%' + Math.round(s.disc * 100) + ' ucuz' : '%' + Math.round(-s.disc * 100) + ' pahalı')}</td>`
     : `<td class="num ${s[k] < 0 ? 'down' : ''}">${fmtTL(s[k])}</td>`).join('') + '</tr>').join('')

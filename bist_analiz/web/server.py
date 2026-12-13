@@ -30,7 +30,8 @@ from ..core.valuation.multiples import market_multiples
 from ..data.db import DEFAULT_DB, Database, start_watchdog
 from ..core.live import liquid_universe, run_system, xu100_series
 from ..data.isyatirim import IsYatirimClient
-from ..data import at_store
+from ..data import at_store, fund_holdings
+from ..data import dividends as dividend_data
 from . import at_api, market
 
 DRAW_DIR = Path(DEFAULT_DB).parent / "drawings"
@@ -567,6 +568,32 @@ class SyncState:
 SYNC = SyncState()
 
 
+def running_jobs() -> list[dict]:
+    """Süren veri çekme işleri (sayfanın sol üstündeki gösterge için)."""
+    out = []
+
+    def add(name, done, total, detail="", short=""):
+        out.append({"name": name, "short": short or name, "done": done or 0, "total": total or 0, "detail": detail or ""})
+
+    s = SYNC.snapshot()
+    if s["running"]:
+        add("Veri güncelleme", s["done"], s["total"], s["message"] or s["last"], "Veri")
+    s = SCAN.snapshot()
+    if s["running"]:
+        add("Sistem taraması", s["done"], s["total"], s["last"], "Tarama")
+    s = at_api.JOB.snapshot()
+    if s["running"]:
+        add("AlphaTrend " + ("en iyi ayar" if s["kind"] == "best" else "tarama"), s["done"], s["total"], s["cur"], "AlphaTrend")
+    s = fund_holdings.status()
+    if s["running"]:
+        add("Fon raporları (KAP)", s.get("done"), s.get("total"), "" if fund_holdings.STATUS["running"] else "başka bir programda sürüyor", "Fon raporları")
+    s = dict(dividend_data._BULK)
+    if s["running"]:
+        add("Temettü verisi", s["done"], s["total"], "İş Yatırım şirket kartları", "Temettü")
+    return out
+
+
+
 def start_sync(tickers: list[str] | None) -> bool:
     with SYNC.lock:
         if SYNC.running:
@@ -651,6 +678,16 @@ class Handler(BaseHTTPRequestHandler):
                 t = path.removeprefix("/api/score/").upper()
                 r = all_scores(_db()).get(t)
                 return self._json(r) if r else self._json({"error": f"{t} için puan hesaplanamadı (mali tablo yok)"}, 404)
+            if path == "/api/dividend-summary":
+                return self._json(dividend_data.summaries(_db()))
+            if path.startswith("/api/dividends/"):
+                t = path.removeprefix("/api/dividends/").upper()
+                return self._json(dividend_data.dividend_view(t, _db().periods(t), force=parse_qs(urlparse(self.path).query).get("force", [""])[0] == "1"))
+            if path.startswith("/api/fund-holdings/"):
+                db, t = _db(), path.removeprefix("/api/fund-holdings/").upper()
+                periods = db.periods(t)
+                fund_holdings.maybe_auto_update()
+                return self._json(fund_holdings.holdings(t, periods[-1].shares_outstanding if periods else None))
             if path.startswith("/api/multiples-history/"):
                 return self._json(multiples_history(_db(), path.removeprefix("/api/multiples-history/").upper()))
             if path.startswith("/api/company/"):
@@ -702,6 +739,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(screener(_db()))
             if path == "/api/sync":
                 return self._json(SYNC.snapshot())
+            if path == "/api/jobs":
+                return self._json(running_jobs())
             if path == "/api/draw-alerts":  # bu istemcinin GitHub'a ulaşmış (aynen) çizim alarmları: grafikte yeşil zil
                 cid = parse_qs(urlparse(self.path).query).get("client", [""])[0]
                 if not re.fullmatch(r"[a-z0-9]{4,16}", cid):
@@ -758,6 +797,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(collect_dips())
             if path == "/api/dcf":
                 return self._json(run_dcf(_db(), body))
+            if path == "/api/fund-holdings/update":  # KAP'tan yeni portföy raporlarını indir (arka planda)
+                return self._json(fund_holdings.start_update(int(body.get("days") or 45)))
             if path == "/api/scan":
                 return self._json({"started": start_scan(), **SCAN.snapshot()})
             if path == "/api/at-pins":
