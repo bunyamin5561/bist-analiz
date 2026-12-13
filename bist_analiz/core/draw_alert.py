@@ -109,10 +109,25 @@ def _secs(t) -> float:
 
 
 def logical(times: list, t, tf: str) -> float | None:
-    """drawings.js timeToLogical: son mumun ötesi ortalama mum süresiyle; öncesi ilk >= t mum."""
-    if not times or isinstance(t, str) != isinstance(times[-1], str):
+    """drawings.js timeToLogical: son mumun ötesi ortalama mum süresiyle; öncesi ilk >= t mum.
+
+    Başka periyotta çizilmiş nokta: saatlik nokta (saniye) günlükte o günün mumuna, günlük nokta (tarih)
+    saatlikte o günün son mumuna düşer (gelecek gün 18:00 kapanışıyla tahmin edilir)."""
+    if not times:
         return None
     last = len(times) - 1
+    if isinstance(t, (int, float)) and isinstance(times[-1], str):
+        t = datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%d")
+    elif isinstance(t, str) and not isinstance(times[-1], str):
+        try:
+            day = _secs(t)
+        except ValueError:
+            return None
+        if day > times[last]:
+            return last + (day + 18 * 3600 - times[last]) / sec_per_bar(tf)
+        return float(max(0, bisect.bisect_right(times, day + 86_399) - 1))
+    if isinstance(t, str) != isinstance(times[-1], str):
+        return None
     if t > times[last]:
         return last + (_secs(t) - _secs(times[last])) / sec_per_bar(tf)
     return float(min(bisect.bisect_left(times, t), last))
@@ -194,9 +209,14 @@ def message(it: dict, name: str, v: float, bar: dict) -> str:
 
 
 def flatten(data: dict) -> list[dict]:
-    """draw_alerts.json ({istemci: [alarm, ...]}) -> tek liste."""
-    return [it for items in data.values() if isinstance(items, list) for it in items
-            if isinstance(it, dict) and it.get("type") in ALERTABLE and it.get("sym") and it.get("id")]
+    """draw_alerts.json ({istemci: [alarm, ...]}) -> tek liste (aynı kimlik bir kez)."""
+    out, seen = [], set()
+    for items in data.values():
+        for it in items if isinstance(items, list) else []:
+            if isinstance(it, dict) and it.get("type") in ALERTABLE and it.get("sym") and it.get("id") and it["id"] not in seen:
+                seen.add(it["id"])
+                out.append(it)
+    return out
 
 
 def check(data: dict, state: dict, dry: bool, send) -> tuple[int, list[str]]:

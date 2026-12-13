@@ -19,14 +19,32 @@ const Draw = (() => {
   let el = null, svg = null, items = [], tool = 'cursor', magnet = false;
   let pending = null, hover = null, sel = null, drag = null, raf = 0, ro = null, quick = null;
 
-  const key = () => `draw-${CH.ticker}-${CH.unit}${intra() ? '-intra' : ''}`;
+  // Günlük/haftalık/aylık ve saatlik grafikler aynı kaydı paylaşır: noktalar çizildiği grafiğin zaman biçiminde
+  // (tarih ya da saniye) tutulur, timeToLogical diğer biçime çevirir. Eski ayrı saatlik kayıtlar ("-intra") taşınır.
+  const key = () => `draw-${CH.ticker}-${CH.unit}`;
   const client = localStorage.getItem('draw-client') || (() => { const c = Math.random().toString(36).slice(2, 12).padEnd(6, '0');
     localStorage.setItem('draw-client', c); return c; })();
   const push = body => fetch('/api/drawings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({client, ...body})})
     .then(r => r.json()).then(d => { window.onDipsSynced?.(d); return d; }).catch(() => null);
-  function pushAll() { const all = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+  function pushAll() { const all = {...cleared, ...migrate()}; cleared = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
     if (/^draw-[A-Z0-9.]+-[a-z]+(-intra)?$/.test(k)) try { all[k] = JSON.parse(localStorage.getItem(k)); } catch { /* bozuk kayıt */ } }
     return push({all}); }
+  // eski ayrı saatlik kayıtları (draw-X-close-intra) ortak kayda katar; sunucudaki eski yedekler boşaltılsın diye {eski: []} döner
+  function migrate() {
+    const cleared = {}, old = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^draw-.+-intra$/.test(k)) old.push(k); }
+    for (const k of old) {
+      const nk = k.slice(0, -'-intra'.length);
+      let a = [], b = [];
+      try { a = JSON.parse(localStorage.getItem(nk) || '[]'); } catch { /* bozuk */ }
+      try { b = JSON.parse(localStorage.getItem(k) || '[]'); } catch { /* bozuk */ }
+      const ids = new Set(a.map(i => i.id));
+      localStorage.setItem(nk, JSON.stringify(a.concat(b.filter(i => !ids.has(i.id)))));
+      localStorage.removeItem(k); cleared[k] = [];
+    }
+    return cleared;
+  }
+  let cleared = migrate();  // açılışta taşı; ilk pushAll sunucudaki eski kayıtları da boşaltır
   const save = () => { localStorage.setItem(key(), JSON.stringify(items)); push({key: key(), items}); pollSynced(1500); };
   // GitHub'a (aynen) ulaşmış alarm kimlikleri: zilin yeşil halkası. Bekleyen alarm varken sık, yoksa seyrek sorulur.
   let synced = new Set(), syncTimer = 0;
@@ -48,11 +66,20 @@ const Draw = (() => {
 
   // ---------- koordinat dönüşümleri ----------
   // Zaman -> mantıksal indeks (son mumun ötesi gün farkıyla tahmin edilir; gelecek noktalar desteklenir)
+  // Başka grafikte çizilmiş nokta: saatlik nokta günlükte o günün mumuna, günlük nokta saatlikte o günün son mumuna düşer.
   function timeToLogical(t) {
     const b = CH.bars; if (!b.length) return null;
-    const last = b.length - 1;
-    if (typeof t !== typeof b[last].time) return null;
-    if (t > b[last].time) return last + (tms(t) - tms(b[last].time)) / msPerBar();
+    const last = b.length - 1, lt = b[last].time;
+    if (typeof t === 'number' && typeof lt === 'string') t = new Date(t * 1000).toISOString().slice(0, 10);
+    else if (typeof t === 'string' && typeof lt === 'number') {
+      const day = Date.parse(t + 'T00:00:00Z') / 1000; if (isNaN(day)) return null;
+      if (day > lt) return last + (day + 18 * 3600 - lt) * 1000 / msPerBar();  // gelecek gün: kapanış saatiyle tahmin
+      const end = day + 86399; let lo = 0, hi = last;  // o günün (ya da öncesinin) son mumu
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (b[m].time <= end) lo = m; else hi = m - 1; }
+      return lo;
+    }
+    if (typeof t !== typeof lt) return null;
+    if (t > lt) return last + (tms(t) - tms(lt)) / msPerBar();
     let lo = 0, hi = last;
     while (lo < hi) { const m = (lo + hi) >> 1; if (b[m].time < t) lo = m + 1; else hi = m; }
     return lo;
