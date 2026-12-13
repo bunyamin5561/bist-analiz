@@ -346,6 +346,12 @@ body { overflow: hidden; }
 .score-star svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #f5b301; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 .score-star b { position: relative; display: block; padding-top: 4px; font-size: 13px; font-weight: 800; color: #1a1200; font-variant-numeric: tabular-nums; }
 .score-star.low svg { fill: #b98a12; } .score-star:hover svg { fill: #ffc72c; } .co-id .badge { vertical-align: 3px; }
+.tk-sw { position: relative; display: inline-flex; align-items: center; gap: 2px; }
+.tk-sw .tk-caret { font-size: 11px; color: var(--text-muted); cursor: pointer; }
+.tk-sw:has(#c-tk-in:not(.hidden)) h1, .tk-sw:has(#c-tk-in:not(.hidden)) .tk-caret { display: none; }
+#c-tk-in { font: inherit; font-size: 22px; font-weight: 700; width: 210px; padding: 2px 8px; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--surface-1); color: var(--text-primary); text-transform: uppercase; }
+#c-sug { top: 38px; width: 380px; right: auto; z-index: 40; max-height: 360px; overflow-y: auto; display: none; }
 .co-name { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
 .co-px { text-align: right; } .co-px b { font-size: 24px; } .co-px .muted { font-size: 12px; margin-top: 2px; }
 .co-stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
@@ -601,7 +607,8 @@ body { overflow: hidden; }
         <div class="co-hd" id="co-top">
           <span id="c-logo"></span>
           <div class="co-id">
-            <div><h1 id="c-ticker" class="link" title="Grafiği yeni sekmede aç" onclick="openChart(current.ticker)"></h1>
+            <div><span class="tk-sw"><h1 id="c-ticker" class="link" title="Başka hisseye geçmek için tıklayın (grafik: soldaki Gelişmiş grafik ↗)"></h1><span class="tk-caret" aria-hidden="true">▾</span>
+                <input id="c-tk-in" class="hidden" autocomplete="off" spellcheck="false" placeholder="Hisse kodu / adı"><div class="suggest" id="c-sug"></div></span>
               <button class="score-star hidden" id="c-score" title="Temel analiz puanı (100 üzerinden) · ayrıntı için tıklayın"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></svg><b id="c-score-v"></b></button>
               <button class="star" id="c-star" title="Favorilere ekle/çıkar">☆</button><span class="badge" id="c-sector"></span></div>
             <div class="co-name"><span id="c-name"></span> · <span class="muted" id="c-meta"></span></div>
@@ -840,6 +847,37 @@ search.addEventListener('keydown', e => {
 });
 suggest.addEventListener('mousedown', e => { const d = e.target.closest('[data-t]'); if (d) openCompany(d.dataset.t); });
 search.addEventListener('blur', () => setTimeout(() => suggest.style.display = 'none', 150));
+
+// ---------- şirket sayfası başlığı: hisse kodunu değiştirerek başka hisseye geç ----------
+{
+  const h1 = $('#c-ticker'), inp = $('#c-tk-in'), sug = $('#c-sug');
+  let idx = 0;
+  const list = () => { const q = inp.value.trim().toLocaleUpperCase('tr-TR');
+    const hit = c => !q || c.ticker.includes(q) || c.name.toLocaleUpperCase('tr-TR').includes(q);
+    const r = companies.filter(hit);  // kod başı eşleşen önce, verisi olan önce
+    const rank = c => (c.ticker === q ? 0 : c.ticker.startsWith(q) ? 1 : c.ticker.includes(q) ? 2 : 3) * 2 + (c.has_data ? 0 : 1);
+    return r.sort((a, b) => rank(a) - rank(b)).slice(0, 30); };
+  const draw = () => { const l = list(); idx = Math.min(idx, Math.max(0, l.length - 1));
+    sug.innerHTML = l.map((c, i) => `<div data-t="${c.ticker}" class="${i === idx ? 'sel' : ''}"><b>${c.ticker}</b><span>${esc(c.name)}</span><small>${esc(c.sector)}</small></div>`).join('')
+      || '<div style="cursor:default;color:var(--text-muted)">Sonuç yok</div>';
+    sug.style.display = 'block'; sug.querySelector('.sel')?.scrollIntoView({block: 'nearest'}); };
+  const close = () => { inp.classList.add('hidden'); sug.style.display = 'none'; };
+  const go = t => { close(); if (t && t !== current?.ticker) openCompany(t); };
+  const open = () => { inp.classList.remove('hidden'); inp.value = ''; idx = 0; inp.focus(); draw(); };
+  h1.addEventListener('click', open);
+  h1.nextElementSibling.addEventListener('click', open);
+  inp.addEventListener('input', () => { idx = 0; draw(); });
+  inp.addEventListener('keydown', e => {
+    const items = [...sug.querySelectorAll('[data-t]')];
+    if (e.key === 'ArrowDown') { idx = Math.min(items.length - 1, idx + 1); draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { idx = Math.max(0, idx - 1); draw(); e.preventDefault(); }
+    else if (e.key === 'Enter') { e.preventDefault(); const q = inp.value.trim().toLocaleUpperCase('tr-TR');
+      go(items[idx]?.dataset.t || (/^[A-Z0-9]{3,6}$/.test(q) ? q : null)); }
+    else if (e.key === 'Escape') close();
+  });
+  sug.addEventListener('mousedown', e => { const d = e.target.closest('[data-t]'); if (d) { e.preventDefault(); go(d.dataset.t); } });
+  inp.addEventListener('blur', () => setTimeout(close, 150));
+}
 
 // ---------- grafik sayfası (yeni sekme) ----------
 function openChart(t) { window.open('/chart' + (t ? '?s=' + encodeURIComponent(t) : ''), '_blank'); }
