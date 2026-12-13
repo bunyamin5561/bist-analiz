@@ -10,7 +10,7 @@
   "iv": "d",
   "m": 2.0,
   "n": 5,
-  "notify": true,
+  "notify": false,
   "nv": false
  },
  "ARCLK": {
@@ -24,7 +24,7 @@
   "iv": "1h",
   "m": 0.75,
   "n": 28,
-  "notify": true,
+  "notify": false,
   "nv": false
  },
  "ASELS": {
@@ -38,7 +38,7 @@
   "iv": "d",
   "m": 3.0,
   "n": 9,
-  "notify": true,
+  "notify": false,
   "nv": true
  },
  "BIMAS": {
@@ -52,56 +52,56 @@
   "iv": "d",
   "m": 1.5,
   "n": 5,
-  "notify": true,
+  "notify": false,
   "nv": false
  },
  "GRSEL": {
   "iv": "1h",
   "m": 2.5,
   "n": 7,
-  "notify": true,
+  "notify": false,
   "nv": false
  },
  "LKMNH": {
   "iv": "1h",
   "m": 1.25,
   "n": 5,
-  "notify": true,
+  "notify": false,
   "nv": true
  },
  "MAVI": {
   "iv": "d",
   "m": 2.0,
   "n": 28,
-  "notify": true,
+  "notify": false,
   "nv": false
  },
  "NTGAZ": {
   "iv": "d",
   "m": 2.5,
   "n": 5,
-  "notify": true,
+  "notify": false,
   "nv": false
  },
  "ORGE": {
   "iv": "2h",
   "m": 0.75,
   "n": 28,
-  "notify": true,
+  "notify": false,
   "nv": true
  },
  "RGYAS": {
   "iv": "4h",
   "m": 3.0,
   "n": 28,
-  "notify": true,
+  "notify": false,
   "nv": true
  },
  "SRVGY": {
   "iv": "1h",
   "m": 1.0,
   "n": 9,
-  "notify": true,
+  "notify": false,
   "nv": true
  },
  "THYAO": {
