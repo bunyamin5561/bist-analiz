@@ -1,4 +1,5 @@
-"""Telegram AlphaTrend bildirimi: 📌 sabitlenip 🔔 bildirimi açılan hisselerde AL ve SAT sinyali.
+"""Telegram bildirimi: 📌 sabitlenip 🔔 bildirimi açılan hisselerde AlphaTrend AL ve SAT sinyali,
+ayrıca grafikte 🔔 alarm kurulan çizgilerin fiyatla kesişmesi (core/draw_alert.py, alerts/draw_alerts.json).
 
 Telefondaki AlphaTrend.checkPins'in karşılığı. Bilgisayar kapalıyken de çalışsın diye GitHub Actions'ta
 (.github/workflows/telegram-alert.yml) seans boyunca 15 dakikada bir çalışır; pinleri repodaki alerts/at_pins.json'dan okur
@@ -25,7 +26,8 @@ from pathlib import Path
 import requests
 
 from .core import at_best as A
-from .data.at_store import PINS_FILE
+from .core import draw_alert as D
+from .data.at_store import DRAW_ALERTS_FILE, PINS_FILE
 
 SETTLE = 20 * 60  # kapanıştan sonra Yahoo'nun kapanış mumunu yayınlaması için pay
 
@@ -105,20 +107,28 @@ def main(argv: list[str] | None = None) -> int:
     pins = json.loads(pins_path.read_text(encoding="utf-8")) if pins_path.exists() else {}
     state = Path(os.environ.get("ALERT_STATE") or Path.home() / ".bist_analiz" / "alert_sent.json")
     sent: dict = {}
+    draw_state: dict = {}  # çizim alarmları: {id: {"sides": [...], "fired": ts}}
     if state.exists():
         try:
-            sent = {k: v for k, v in json.loads(state.read_text(encoding="utf-8")).items() if isinstance(v, (int, float))}
+            raw = json.loads(state.read_text(encoding="utf-8"))
+            sent = {k: v for k, v in raw.items() if isinstance(v, (int, float))}
+            draw_state = raw.get("_draw") if isinstance(raw.get("_draw"), dict) else {}
         except ValueError:
             sent = {}
     now = a.now or time.time()
     active = [s for s, p in pins.items() if p.get("notify")]
     print(f"{len(pins)} sabit ayar, {len(active)} bildirim açık · seans {'içi' if A.is_market_hours(now) else 'dışı'}")
     new, errors = check(pins, sent, now, a.dry_run)
+    draws = json.loads(DRAW_ALERTS_FILE.read_text(encoding="utf-8")) if DRAW_ALERTS_FILE.exists() else {}
+    print(f"{len(D.flatten(draws))} çizim alarmı")
+    dnew, derr = D.check(draws, draw_state, a.dry_run, send_telegram)
+    new += dnew
+    errors += derr
     for e in errors:
         print("  hata:", e)
     if not a.dry_run:
         state.parent.mkdir(parents=True, exist_ok=True)
-        state.write_text(json.dumps(sent, indent=1), encoding="utf-8")
+        state.write_text(json.dumps(sent | {"_draw": draw_state}, indent=1), encoding="utf-8")
     print(f"{new} bildirim gönderildi")
     return 1 if active and len(errors) > len(active) / 2 else 0
 

@@ -56,6 +56,25 @@ def collect_dips() -> dict:
     DRAW_DIR.mkdir(parents=True, exist_ok=True)
     (DRAW_DIR / "dips.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
+
+
+def collect_draw_alerts(client_dir: Path) -> list[dict]:
+    """Bir istemcinin 🔔 alarm kurulmuş çizimleri (yalnız TL fiyat grafiği): GitHub Actions'taki Telegram kontrolü için."""
+    out = []
+    for f in sorted(client_dir.glob("draw-*-close*.json")):
+        m = re.fullmatch(r"draw-([A-Z0-9.]+)-close(-intra)?", f.stem)
+        if not m:
+            continue
+        try:
+            items = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for it in items:
+            if it.get("alert") and it.get("type") in ("trend", "ray", "hline", "channel") and it.get("pts"):
+                out.append({"id": it["id"], "sym": m.group(1), "type": it["type"], "pts": it["pts"],
+                            "tf": it.get("alertTf") or ("1h" if m.group(2) else "D"), "created": it.get("created")})
+    out.sort(key=lambda a: (a["sym"], a["id"]))
+    return out
 from ..data.refresh import HISTORY_YEARS, refresh_prices
 from ..data.sync import sync
 
@@ -575,6 +594,8 @@ class Handler(BaseHTTPRequestHandler):
                 for k, items in (body.get("all") or {body.get("key", ""): body.get("items")}).items():
                     if re.fullmatch(r"draw-[A-Z0-9.]+-[a-z]+(-intra)?", k or "") and isinstance(items, list):
                         (d / f"{k}.json").write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+                # 🔔 çizim alarmları: git pull/push beklemesin diye arka planda
+                threading.Thread(target=lambda: at_store.save_draw_alerts(cid, collect_draw_alerts(d)), daemon=True).start()
                 return self._json(collect_dips())
             if path == "/api/dcf":
                 return self._json(run_dcf(_db(), body))

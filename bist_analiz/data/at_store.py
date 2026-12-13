@@ -17,6 +17,7 @@ from .db import DEFAULT_DB
 
 ROOT = Path(__file__).resolve().parents[2]
 PINS_FILE = ROOT / "alerts" / "at_pins.json"
+DRAW_ALERTS_FILE = ROOT / "alerts" / "draw_alerts.json"  # grafikte 🔔 alarm kurulan çizimler: {istemci: [alarm, ...]}
 BEST_FILE = Path(DEFAULT_DB).parent / "at_best.json"
 BEST_TTL = 30 * 86_400
 
@@ -60,6 +61,27 @@ def clean_pin(p: dict) -> dict:
     return {"m": m, "n": n, "nv": bool(p.get("nv", False)), "iv": iv, "notify": bool(p.get("notify", False))}
 
 
+# ---------------- çizim alarmları ----------------
+
+def save_draw_alerts(client: str, alerts: list[dict]) -> bool:
+    """Bir istemcinin (tarayıcının) çizim alarmlarını yazar; diğer istemcilerinkine dokunmaz. Değiştiyse GitHub'a gönderilir."""
+    with _LOCK:
+        if (_read(DRAW_ALERTS_FILE).get(client) or []) == alerts:  # alarmı olmayan çizim değişikliğinde git'e hiç dokunma
+            return False
+    SYNC.pull()  # başka yerden gelen alarmlar ezilmesin
+    with _LOCK:
+        d = _read(DRAW_ALERTS_FILE)
+        if (d.get(client) or []) == alerts:
+            return False
+        if alerts:
+            d[client] = alerts
+        else:
+            d.pop(client, None)
+        _write(DRAW_ALERTS_FILE, d)
+    SYNC.schedule()
+    return True
+
+
 # ---------------- en iyi ayarlar ----------------
 
 def load_best() -> dict:
@@ -92,7 +114,7 @@ def best_info() -> dict:
 # ---------------- GitHub'a gönderim ----------------
 
 class GitSync:
-    """Pin dosyası değişince birkaç saniye bekleyip (art arda değişiklikler tek commit olsun) yalnız o dosyayı commit
+    """Pin ve çizim alarmı dosyaları değişince birkaç saniye bekleyip (art arda değişiklikler tek commit olsun) yalnız bu dosyaları commit
     edip push eder. Diğer dosyalara dokunmaz.
 
     Program birden çok yerde (bu bilgisayar, başka bilgisayar, GitHub Codespaces) çalışabildiği için pinler önce
@@ -151,14 +173,14 @@ class GitSync:
     def _run(self) -> None:
         with self.lock:
             self.state, self.msg = "running", "GitHub'a gönderiliyor…"
-        rel = PINS_FILE.relative_to(ROOT).as_posix()
+        rels = [f.relative_to(ROOT).as_posix() for f in (PINS_FILE, DRAW_ALERTS_FILE) if f.exists()]
         try:
             if not (ROOT / ".git").exists():
                 raise RuntimeError("Klasör bir git deposu değil")
             with self.git_lock:
-                self._git("add", "--", rel)
-                if self._git("diff", "--cached", "--quiet", "--", rel).returncode != 0:
-                    r = self._git("commit", "-m", "Bildirim ayarları güncellendi", "--", rel)
+                self._git("add", "--", *rels)
+                if self._git("diff", "--cached", "--quiet", "--", *rels).returncode != 0:
+                    r = self._git("commit", "-m", "Bildirim ayarları güncellendi", "--", *rels)
                     if r.returncode != 0:
                         raise RuntimeError((r.stderr or r.stdout).strip().splitlines()[-1])
                 self._pull_locked()  # başka yerden gelen değişikliklerin üstüne

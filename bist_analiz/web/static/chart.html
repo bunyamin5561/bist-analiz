@@ -163,6 +163,9 @@ select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); 
 .sw-btn { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--surface-1); outline: 1px solid var(--border); cursor: pointer; padding: 0; }
 .sw-btn.on { outline: 2px solid var(--text-primary); }
 .draw-bar .del { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 2px 4px; }
+.draw-bar .bell { border: 1px solid var(--border); background: none; cursor: pointer; font-size: 12px; padding: 2px 8px; border-radius: 6px;
+  color: var(--text-secondary); white-space: nowrap; }
+.draw-bar .bell.on { background: #f59e0b; border-color: #f59e0b; color: #fff; font-weight: 700; }
 .panes { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .pane { position: relative; min-height: 0; border-top: 1px solid var(--border); }
 .pane.main { border-top: 0; }
@@ -235,6 +238,7 @@ select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); 
     <hr>
     <button data-tool="trend" title="Trend çizgisi"><svg viewBox="0 0 24 24"><path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.8"/><circle cx="20" cy="5" r="1.8"/></svg></button>
     <button data-tool="ray" title="Işın (sağa uzar)"><svg viewBox="0 0 24 24"><path d="M4 18L21 6"/><circle cx="4" cy="18" r="1.8"/><path d="M18 6h3v3"/></svg></button>
+    <button data-tool="channel" title="Paralel kanal: iki tıkla taban çizgisi, üçüncü tıkla genişlik"><svg viewBox="0 0 24 24"><path d="M3 15L17 5M7 20L21 10"/><path d="M5 17.5L19 7.5" stroke-dasharray="2 2"/></svg></button>
     <button data-tool="hline" title="Yatay çizgi"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><circle cx="12" cy="12" r="1.8"/></svg></button>
     <button data-tool="vline" title="Dikey çizgi"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><circle cx="12" cy="12" r="1.8"/></svg></button>
     <button data-tool="rect" title="Dikdörtgen"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>

@@ -1,10 +1,13 @@
-// Grafik üzerinde çizim araçları: trend, ışın, yatay/dikey çizgi, dikdörtgen, Fibonacci.
+// Grafik üzerinde çizim araçları: trend, ışın, paralel kanal, yatay/dikey çizgi, dikdörtgen, Fibonacci.
 // Çizimler (zaman, fiyat) noktaları olarak hisse+birim bazında localStorage'da saklanır.
 /* global CH, $, css, fmtNum */
 
 const Draw = (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const TWO = new Set(['trend', 'ray', 'rect', 'fib', 'measure']);
+  const THREE = new Set(['channel']);  // paralel kanal: 2 nokta taban çizgisi + 3. nokta genişlik
+  const ALERTABLE = new Set(['trend', 'ray', 'hline', 'channel']);  // 🔔 Telegram alarmı kurulabilen çizimler
+  const canAlert = () => CH.unit === 'close' && !(CH.ticker || '').includes('/');
   const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
   const COLORS = ['--series-1', '--series-2', '--series-3', '--div-neg', '--series-7', '--text-primary'];
   // bir mumun ortalama takvim süresi (ms): gelecekteki noktaları yerleştirmek için
@@ -47,7 +50,16 @@ const Draw = (() => {
     const ms = tms(b[last].time) + (L - last) * msPerBar();
     return intra() ? Math.round(ms / 1000) : new Date(ms).toISOString().slice(0, 10);
   }
-  const X = t => { const L = timeToLogical(t); return L == null ? null : CH.main.timeScale().logicalToCoordinate(L); };
+  // Lightweight Charts 4.2, son mumun ötesindeki küsuratlı mantıksal indekste 0 döndürüyor (gelecek nokta sola kaçıyordu):
+  // tam sayı komşulardan doğrusal ara değer al
+  function logicalToX(L) {
+    const ts = CH.main.timeScale(), a = Math.floor(L), f = L - a;
+    const xa = ts.logicalToCoordinate(a);
+    if (f < 1e-9 || xa == null) return xa;
+    const xb = ts.logicalToCoordinate(a + 1);
+    return xb == null ? xa : xa + (xb - xa) * f;
+  }
+  const X = t => { const L = timeToLogical(t); return L == null ? null : logicalToX(L); };
   const Y = p => CH.priceSeries.priceToCoordinate(p);
   function toPoint(x, y) {
     let L = CH.main.timeScale().coordinateToLogical(x), p = CH.priceSeries.coordinateToPrice(y);
@@ -156,15 +168,34 @@ const Draw = (() => {
         segs.push([x1, Y(p1), x2, Y(p2)]);  // köşegen
         break;
       }
+      case 'channel': {
+        segs.push([...P[0], ...P[1]]);
+        if (P.length < 3) break;  // 2. tıklamadan sonra: genişlik önizlemesi bekleniyor
+        // 3. nokta, taban çizgisine paralel çizginin geçtiği yer: fark fiyat cinsinden tutulur (ölçek değişse de paralel kalır)
+        const [A, B, C] = it.pts, La = timeToLogical(A.t), Lb = timeToLogical(B.t), Lc = timeToLogical(C.t);
+        const base = La == null || Lb == null || Lc == null || Lb === La ? A.p : A.p + (B.p - A.p) * (Lc - La) / (Lb - La);
+        const dp = C.p - base, ya = Y(A.p + dp), yb = Y(B.p + dp), ym1 = Y(A.p + dp / 2), ym2 = Y(B.p + dp / 2);
+        if ([ya, yb, ym1, ym2].some(v => v == null)) break;
+        const [[x1, y1], [x2, y2]] = P;
+        segs.push([x1, ya, x2, yb]);
+        extras.push(['poly', `${x1},${y1} ${x2},${y2} ${x2},${yb} ${x1},${ya}`], ['dash', x1, ym1, x2, ym2]);
+        break;
+      }
     }
     const selected = sel === it.id;
     extras.forEach(e => {
       if (e[0] === 'rect') node('rect', {x: e[1], y: e[2], width: e[3], height: e[4], fill: color, 'fill-opacity': it.type === 'fib' ? 0.06 : 0.12}, g);
+      else if (e[0] === 'poly') node('polygon', {points: e[1], fill: color, 'fill-opacity': 0.1}, g);
+      else if (e[0] === 'dash') node('path', {d: `M${e[1]},${e[2]}L${e[3]},${e[4]}`, stroke: color, 'stroke-width': 1, 'stroke-dasharray': '5 4', 'stroke-opacity': 0.7, fill: 'none'}, g);
       else { const tx = node('text', {x: e[1], y: e[2], 'text-anchor': e[4], fill: color, 'font-size': 11}, g); tx.textContent = e[3]; }
     });
     const d = segs.map(s => `M${s[0]},${s[1]}L${s[2]},${s[3]}`).join('');
     node('path', {d, stroke: color, 'stroke-width': selected ? 2.5 : 1.5, fill: 'none',
       'stroke-dasharray': it.type === 'fib' ? '' : '', 'stroke-linecap': 'round'}, g);
+    if (it.alert && !preview) {  // alarm işareti: çizginin sağ ucunda
+      const [bx, by] = it.type === 'hline' ? [w - 60, P[0][1]] : P[0][0] > P[1][0] ? P[0] : P[1];
+      const b = node('text', {x: bx + 6, y: by - 6, 'font-size': 13}, g); b.textContent = '🔔';
+    }
     if (!preview) {
       const hit = node('path', {d, stroke: 'transparent', 'stroke-width': 12, fill: 'none', class: 'hit', 'data-id': it.id}, g);
       hit.style.pointerEvents = tool === 'cursor' ? 'stroke' : 'none';
@@ -185,7 +216,7 @@ const Draw = (() => {
     svg.innerHTML = `<defs><clipPath id="dclip"><rect x="0" y="0" width="${Math.max(0, w)}" height="${Math.max(0, h)}"/></clipPath></defs>`;
     const g = node('g', {'clip-path': 'url(#dclip)'}, svg);
     items.forEach(it => shape(it, g));
-    if (pending && hover) shape({...pending, pts: [pending.pts[0], hover]}, g, true);
+    if (pending && hover) shape({...pending, pts: [...pending.pts, hover]}, g, true);
     if (quick && quick.pts.length === 2) drawMeasure(quick, g, true);  // Shift + sürükle: anlık ölçüm
     svg.style.pointerEvents = tool !== 'cursor' || drag ? 'all' : 'none';
     svg.style.cursor = tool !== 'cursor' ? 'crosshair' : drag ? 'grabbing' : '';
@@ -199,8 +230,11 @@ const Draw = (() => {
     const it = items.find(i => i.id === sel);
     bar.classList.toggle('hidden', !it);
     if (!it) return;
+    const bell = !ALERTABLE.has(it.type) ? ''
+      : canAlert() ? `<button class="bell ${it.alert ? 'on' : ''}" data-bell title="Fiyat bu çizgiyle kesişince Telegram bildirimi (GitHub Actions, seansta 15 dk'da bir; trend çizgisi sağa uzatılmış sayılır; bir kez gelir, çizgiyi taşıyınca yeniden kurulur)">🔔 ${it.alert ? 'Alarm açık' : 'Alarm'}</button>`
+      : '<button class="bell" disabled title="Alarm yalnız tek hissenin TL fiyat grafiğinde kurulabilir">🔔 Alarm</button>';
     bar.innerHTML = COLORS.map(c => `<button class="sw-btn ${it.color === c ? 'on' : ''}" data-c="${c}" style="background:var(${c})" title="Renk"></button>`).join('')
-      + '<button class="del" data-del title="Sil (Delete)">🗑</button>';
+      + bell + '<button class="del" data-del title="Sil (Delete)">🗑</button>';
   }
 
   // ---------- etkileşim ----------
@@ -220,9 +254,11 @@ const Draw = (() => {
     e.preventDefault(); e.stopPropagation();
     if (!pending) {
       const it = {id: uid(), type: tool, pts: [pt], color: '--series-1'};
-      if (TWO.has(tool)) { pending = it; hover = pt; }
+      if (TWO.has(tool) || THREE.has(tool)) { pending = it; hover = pt; }
       else if (tool === 'dip') { it.pts = [snapLow(pt)]; it.tf = CH.interval; items.push(it); save(); }  // araç açık kalır: art arda işaretlenebilir
       else { items.push(it); sel = it.id; save(); setTool('cursor'); }
+    } else if (THREE.has(pending.type) && pending.pts.length < 2) {
+      pending.pts.push(pt); hover = pt;  // kanal: taban çizgisi tamam, genişlik için 3. tıklama bekleniyor
     } else {
       pending.pts.push(pt); items.push(pending); sel = pending.id; pending = null; hover = null; save(); setTool('cursor');
     }
@@ -242,7 +278,13 @@ const Draw = (() => {
     }
     if (pending) { hover = toPoint(x, y) || hover; schedule(); }
   }
-  function onUp() { if (drag) { if (drag.it.type === 'dip') drag.it.pts = [snapLow(drag.it.pts[0])]; drag = null; save(); schedule(); } }
+  function onUp() {
+    if (!drag) return;
+    if (drag.it.type === 'dip') drag.it.pts = [snapLow(drag.it.pts[0])];
+    // alarmlı çizgi taşındı: alarm yeniden kurulur (önceki mumlar tetiklemesin)
+    if (drag.it.alert && JSON.stringify(drag.it.pts) !== JSON.stringify(drag.orig)) { drag.it.alertTf = CH.interval; drag.it.created = Math.floor(Date.now() / 1000); }
+    drag = null; save(); schedule();
+  }
 
   function onKey(e) {
     if (e.target.matches('input, select, textarea')) return;
@@ -299,6 +341,11 @@ const Draw = (() => {
   $('#draw-bar').addEventListener('click', e => {
     const it = items.find(i => i.id === sel); if (!it) return;
     if (e.target.dataset.c) { it.color = e.target.dataset.c; save(); schedule(); }
+    if (e.target.closest('[data-bell]') && canAlert()) {  // alarm: kuruluş zamanı ve periyodu ile (sunucu → alerts/draw_alerts.json → GitHub)
+      it.alert = !it.alert;
+      if (it.alert) { it.alertTf = CH.interval; it.created = Math.floor(Date.now() / 1000); }
+      save(); schedule();
+    }
     if (e.target.closest('[data-del]')) remove(it.id);
   });
 
