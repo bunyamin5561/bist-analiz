@@ -50,6 +50,8 @@ th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size
 td { padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 tr.r { cursor: pointer; }
 tr.r:hover td { background: var(--surface-2); }
+td.fs:hover { outline: 1px solid var(--border); outline-offset: -3px; border-radius: 4px; }
+td.fs:hover b, td.fs:hover span { text-decoration: underline dotted; }
 .num { font-variant-numeric: tabular-nums; text-align: right; }
 .AL { color: var(--up); font-weight: 700; } .SAT { color: var(--down); font-weight: 700; }
 .up { color: var(--up); } .down { color: var(--down); }
@@ -209,7 +211,7 @@ function render() {
       <td class="num">${fmt(x.last)}</td>
       <td class="num ${x.chg >= 0 ? 'up' : 'down'}">${pct(x.chg)}</td>
       <td class="num">${x.score == null ? '—' : fmt(x.score, 1)}</td>
-      <td class="num">${x.fscore == null ? '<span class="muted">—</span>' : `<b class="${x.fscore >= 60 ? 'up' : x.fscore < 40 ? 'down' : ''}">${Math.round(x.fscore)}</b>`}</td>
+      <td class="num fs" data-f="${x.sym}" title="Temel verileri aç">${x.fscore == null ? '<span class="muted">—</span>' : `<b class="${x.fscore >= 60 ? 'up' : x.fscore < 40 ? 'down' : ''}">${Math.round(x.fscore)}</b>`}</td>
       <td><input type="checkbox" data-n="${x.sym}" ${x.notify ? 'checked' : ''} title="Telegram bildirimi"></td></tr>`).join('');
   }
   const e = res.errors || [];
@@ -302,6 +304,8 @@ $('#sync-retry').addEventListener('click', async () => renderSync(await api('/ap
 $('#rows').addEventListener('click', e => {
   const cb = e.target.closest('input[data-n]');
   if (cb) { setNotify(cb.checked, [cb.dataset.n]); return; }
+  const fs = e.target.closest('td[data-f]');  // Puan: hissenin temel verileri (ana uygulamadaki şirket sayfası)
+  if (fs) { window.open('/#' + encodeURIComponent(fs.dataset.f), '_blank'); return; }
   const tr = e.target.closest('tr[data-s]'); if (!tr) return;
   const x = VISIBLE.find(r => r.sym === tr.dataset.s);
   window.open(`/chart?s=${x.sym}&iv=${x.iv}&at=${x.m},${x.n},${x.nv ? 1 : 0}`, '_blank');
