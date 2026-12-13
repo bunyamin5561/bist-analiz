@@ -193,6 +193,26 @@ def message(it: dict, name: str, v: float, bar: dict) -> str:
             "Analiz aracıdır; yatırım tavsiyesi değildir.")
 
 
+def test_messages(data: dict) -> list[str]:
+    """Deneme: her alarm için şu anki fiyat ve çizgi değerleriyle örnek mesaj (kayda dokunmaz)."""
+    out, cache = [], {}
+    for it in flatten(data):
+        tf = it.get("tf") or "D"
+        try:
+            if (it["sym"], tf) not in cache:
+                cache[(it["sym"], tf)] = fetch_bars(it["sym"], tf)
+            bars = cache[(it["sym"], tf)]
+            ls = lines(it, [b["t"] for b in bars], tf)
+            vals = [(n, f(float(len(bars) - 1))) for n, f in ls]
+            desc = ", ".join(f"{n} {v:.2f} ₺" for n, v in vals if v is not None) or "çizgi bu mumda hesaplanamadı"
+            body = f"Son fiyat {bars[-1]['c']:.2f} ₺ · şu anki {desc}."
+        except Exception as e:
+            body = f"Fiyat alınamadı: {e}"
+        out.append(f"🧪 DENEME · 🔔 {it['sym']} - {TYPE_LABEL.get(it['type'], 'çizgi')} alarmı ({TF_LABEL.get(tf, tf)})\n"
+                   f"{body}\nAlarm kurulu ve GitHub'dan izleniyor; fiyat çizgiye değince gerçek bildirim gelir.")
+    return out or ["🧪 DENEME · Çizim alarmı bildirimi çalışıyor, ancak kurulu çizim alarmı yok."]
+
+
 def flatten(data: dict) -> list[dict]:
     """draw_alerts.json ({istemci: [alarm, ...]}) -> tek liste."""
     return [it for items in data.values() if isinstance(items, list) for it in items

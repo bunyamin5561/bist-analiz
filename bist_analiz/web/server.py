@@ -555,6 +555,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(screener(_db()))
             if path == "/api/sync":
                 return self._json(SYNC.snapshot())
+            if path == "/api/draw-alerts":  # bu istemcinin GitHub'a ulaşmış (aynen) çizim alarmları: grafikte yeşil zil
+                cid = parse_qs(urlparse(self.path).query).get("client", [""])[0]
+                if not re.fullmatch(r"[a-z0-9]{4,16}", cid):
+                    return self._json({"error": "geçersiz istemci"}, HTTPStatus.BAD_REQUEST)
+                local = collect_draw_alerts(DRAW_DIR / cid)
+                remote = {a.get("id"): a for a in at_store.remote_draw_alerts().get(cid) or []}
+                return self._json({"synced": [a["id"] for a in local if remote.get(a["id"]) == a],
+                                   "sync": at_store.SYNC.snapshot()})
             if path == "/api/at-pins":
                 at_store.SYNC.pull_async()  # başka yerdeki değişiklikler bir sonraki açılışta görünür
                 return self._json({"pins": at_store.load_pins(), "sync": at_store.SYNC.snapshot()})

@@ -101,7 +101,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="Telegram'a gönderme, kaydı değiştirme")
     ap.add_argument("--pins", help="pin dosyası (varsayılan: alerts/at_pins.json)")
     ap.add_argument("--now", type=float, help="deneme için şimdiki zaman (epoch sn)")
+    ap.add_argument("--test", action="store_true", help="çizim alarmları için deneme mesajı gönder (kayda dokunmaz)")
     a = ap.parse_args(argv)
+
+    if a.test:
+        draws = json.loads(DRAW_ALERTS_FILE.read_text(encoding="utf-8")) if DRAW_ALERTS_FILE.exists() else {}
+        for text in D.test_messages(draws):
+            print("---\n" + text, flush=True)
+            if not a.dry_run and not send_telegram(text):
+                print("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID tanımlı değil; gönderilmedi")
+                return 1
+        return 0
 
     pins_path = Path(a.pins) if a.pins else PINS_FILE
     pins = json.loads(pins_path.read_text(encoding="utf-8")) if pins_path.exists() else {}

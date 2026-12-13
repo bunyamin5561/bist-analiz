@@ -27,9 +27,22 @@ const Draw = (() => {
   function pushAll() { const all = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
     if (/^draw-[A-Z0-9.]+-[a-z]+(-intra)?$/.test(k)) try { all[k] = JSON.parse(localStorage.getItem(k)); } catch { /* bozuk kayıt */ } }
     return push({all}); }
-  const save = () => { localStorage.setItem(key(), JSON.stringify(items)); push({key: key(), items}); };
+  const save = () => { localStorage.setItem(key(), JSON.stringify(items)); push({key: key(), items}); pollSynced(1500); };
+  // GitHub'a (aynen) ulaşmış alarm kimlikleri: zilin yeşil halkası. Bekleyen alarm varken sık, yoksa seyrek sorulur.
+  let synced = new Set(), syncTimer = 0;
+  function pollSynced(ms) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+      try {
+        const d = await (await fetch('/api/draw-alerts?client=' + client)).json();
+        if (Array.isArray(d.synced)) { synced = new Set(d.synced); schedule(); }
+      } catch { /* sunucu yok: sonra yeniden */ }
+      pollSynced(items.some(i => i.alert && !synced.has(i.id)) ? 4000 : 60000);
+    }, ms);
+  }
   // açılışta tüm kayıtlı çizimleri sunucuya da yedekle (data/drawings)
   setTimeout(pushAll, 1500);
+  pollSynced(2500);
   const load = () => { try { items = JSON.parse(localStorage.getItem(key()) || '[]'); } catch { items = []; } };
   const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -192,9 +205,19 @@ const Draw = (() => {
     const d = segs.map(s => `M${s[0]},${s[1]}L${s[2]},${s[3]}`).join('');
     node('path', {d, stroke: color, 'stroke-width': selected ? 2.5 : 1.5, fill: 'none',
       'stroke-dasharray': it.type === 'fib' ? '' : '', 'stroke-linecap': 'round'}, g);
-    if (it.alert && !preview) {  // alarm işareti: çizginin sağ ucunda
-      const [bx, by] = it.type === 'hline' ? [w - 60, P[0][1]] : P[0][0] > P[1][0] ? P[0] : P[1];
-      const b = node('text', {x: bx + 6, y: by - 6, 'font-size': 13}, g); b.textContent = '🔔';
+    if (it.alert && !preview) {  // alarm işareti: çizginin sağ ucunda; GitHub'a ulaştıysa yeşil halka, beklerken gri kesikli
+      let [bx, by] = it.type === 'hline' ? [w - 60, P[0][1]] : P[0][0] > P[1][0] ? P[0] : P[1];
+      const lim = w - 40;  // sağ uç görünen alanın dışındaysa zil çizgi üzerinde içeri çekilir
+      if (it.type !== 'hline' && bx > lim) {
+        const [ox, oy] = P[0][0] > P[1][0] ? P[1] : P[0];
+        if (bx !== ox) { by = oy + (by - oy) * (lim - ox) / (bx - ox); bx = lim; }
+      }
+      const ok = synced.has(it.id), cx = bx + 14, cy = by - 13;
+      node('circle', {cx, cy, r: 10.5, fill: ok ? 'rgba(10,143,60,.15)' : 'none', stroke: ok ? '#0a8f3c' : '#9aa0a6',
+        'stroke-width': ok ? 2 : 1.5, 'stroke-dasharray': ok ? '' : '3 2'}, g);
+      const b = node('text', {x: cx, y: cy + 1, 'font-size': 12, 'text-anchor': 'middle', 'dominant-baseline': 'middle'}, g);
+      b.textContent = '🔔';
+      const tip = node('title', {}, b); tip.textContent = ok ? 'Alarm GitHub\'da: bilgisayar kapalıyken de Telegram\'a gelir' : 'Alarm henüz GitHub\'a ulaşmadı';
     }
     if (!preview) {
       const hit = node('path', {d, stroke: 'transparent', 'stroke-width': 12, fill: 'none', class: 'hit', 'data-id': it.id}, g);

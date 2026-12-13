@@ -82,6 +82,18 @@ def save_draw_alerts(client: str, alerts: list[dict]) -> bool:
     return True
 
 
+def remote_draw_alerts() -> dict:
+    """GitHub'daki (son çekilen/gönderilen origin dalındaki) çizim alarmları; okunamazsa {}."""
+    if not (ROOT / ".git").exists():
+        return {}
+    rel = DRAW_ALERTS_FILE.relative_to(ROOT).as_posix()
+    try:
+        r = SYNC._git("show", f"@{{u}}:{rel}", timeout=10)
+        return json.loads(r.stdout) if r.returncode == 0 else {}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+
+
 # ---------------- en iyi ayarlar ----------------
 
 def load_best() -> dict:

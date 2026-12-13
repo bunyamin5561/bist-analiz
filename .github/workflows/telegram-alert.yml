@@ -6,7 +6,12 @@ on:
     - cron: "*/15 7-15 * * 1-5"
     - cron: "55 15 * * 1-5"
     - cron: "30 16 * * 1-5"
-  workflow_dispatch: {}   # Actions sekmesinden elle çalıştırmak için
+  workflow_dispatch:      # Actions sekmesinden elle çalıştırmak için
+    inputs:
+      test:
+        description: "Çizim alarmları için deneme mesajı gönder"
+        type: boolean
+        default: false
 
 concurrency:
   group: telegram-alert
@@ -39,7 +44,7 @@ jobs:
           PYTHONPATH: .
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python -m bist_analiz.alert
+        run: python -m bist_analiz.alert ${{ inputs.test && '--test' || '' }}
 
       - name: Kaydı sakla
         if: always()
