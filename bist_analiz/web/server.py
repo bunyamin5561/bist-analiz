@@ -15,6 +15,7 @@ import webbrowser
 from datetime import date, datetime, timedelta, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -92,6 +93,54 @@ def _ttm_pair(periods: list[FinancialPeriod]) -> tuple[FinancialPeriod | None, F
     cur = ttm(periods) if len(periods) >= 4 else None
     prev = ttm(periods[:-4]) if len(periods) >= 8 else None
     return cur, prev
+
+
+# bilançonun açıklanmasına kadar geçen süre (gün): o tarihten önce piyasa eski TTM'yi biliyordu
+REPORT_LAG = {1: 60, 2: 60, 3: 60, 4: 75}
+HIST_MULTIPLES = ("piyasa_degeri", "firma_degeri", "fk", "pd_dd", "fd_favok", "fd_satis")
+
+
+def multiples_history(db: Database, ticker: str) -> dict:
+    """Haftalık tarihsel piyasa çarpanları (şirket sayfasında karta gelince açılan grafik).
+
+    Piyasa değeri = düzeltilmiş kapanış × bugünkü hisse sayısı (bölünme/bedelsiz düzeltilmiş fiyatla tutarlı).
+    Her tarihte o gün açıklanmış son TTM kullanılır: çeyrek sonu + REPORT_LAG gün (son dönem veride varsa
+    açıklanmıştır, en geç son fiyat gününden itibaren geçerli sayılır).
+    """
+    periods = sorted(db.periods(ticker), key=lambda p: p.period)
+    bars = db.price_history(ticker)
+    if len(periods) < 4 or not bars:
+        return {"ticker": ticker, "dates": [], **{k: [] for k in HIST_MULTIPLES}}
+    shares = periods[-1].shares_outstanding
+    ttms = []
+    for i in range(3, len(periods)):
+        p = periods[i]
+        end = date(p.year, p.quarter * 3, 1) + timedelta(days=31)
+        end = end.replace(day=1) - timedelta(days=1)  # çeyrek sonu
+        ttms.append(((end + timedelta(days=REPORT_LAG[p.quarter])).isoformat(), ttm(periods[i - 3:i + 1])))
+    ttms[-1] = (min(ttms[-1][0], bars[-1]["date"]), ttms[-1][1])
+    # haftalık örnek: her haftanın son işlem günü + son gün
+    weekly, last_wk = [], None
+    for b in bars:
+        wk = date.fromisoformat(b["date"]).isocalendar()[:2]
+        if weekly and wk == last_wk:
+            weekly[-1] = b
+        else:
+            weekly.append(b)
+        last_wk = wk
+    out = {"ticker": ticker, "dates": [], **{k: [] for k in HIST_MULTIPLES}}
+    j = -1
+    for b in weekly:
+        while j + 1 < len(ttms) and ttms[j + 1][0] <= b["date"]:
+            j += 1
+        if j < 0 or not b.get("close"):
+            continue
+        t = ttms[j][1]
+        m = market_multiples(replace(t, shares_outstanding=shares), b["close"])  # bugünkü hisse sayısıyla
+        out["dates"].append(b["date"])
+        for k in HIST_MULTIPLES:
+            out[k].append(m.get(k))
+    return out
 
 
 def company_summary(db: Database, ticker: str) -> dict | None:
@@ -602,6 +651,8 @@ class Handler(BaseHTTPRequestHandler):
                 t = path.removeprefix("/api/score/").upper()
                 r = all_scores(_db()).get(t)
                 return self._json(r) if r else self._json({"error": f"{t} için puan hesaplanamadı (mali tablo yok)"}, 404)
+            if path.startswith("/api/multiples-history/"):
+                return self._json(multiples_history(_db(), path.removeprefix("/api/multiples-history/").upper()))
             if path.startswith("/api/company/"):
                 db, t = _db(), path.removeprefix("/api/company/").upper()
                 s = company_summary(db, t)
