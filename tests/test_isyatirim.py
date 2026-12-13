@@ -134,3 +134,25 @@ def test_price_history_roundtrip():
     assert [r["close"] for r in db.price_history("AAAAA")] == [10, 12]
     assert db.price_history("AAAAA", since="2026-01-03")[0]["date"] == "2026-01-05"
     assert db.last_price_date("AAAAA") == "2026-01-05"
+
+
+def test_merge_periods_keeps_older_history():
+    from bist_analiz.core.statements import FinancialPeriod
+    db = Database(":memory:")
+    db.replace_periods("X", [FinancialPeriod("X", f"{y}Q{q}", revenue=1) for y in (2019, 2020, 2024) for q in (1, 2, 3, 4)])
+    db.merge_periods("X", [FinancialPeriod("X", f"2024Q{q}", revenue=5) for q in (1, 2, 3, 4)])
+    got = {p.period: p.revenue for p in db.periods("X")}
+    assert got["2019Q1"] == 1 and got["2020Q4"] == 1  # eski geçmiş silinmedi
+    assert got["2024Q3"] == 5 and len(got) == 12
+
+
+def test_sync_keeps_stored_data_on_truncated_response():
+    from bist_analiz.core.statements import FinancialPeriod
+    db = Database(":memory:")
+    client = FakeClient()
+    sync(db, years_back=1, client=client)
+    before = [p.period for p in db.periods("AAAAA")]
+    client.statements = lambda t, a, b: [FinancialPeriod(t, before[0], revenue=1)]  # yarım yanıt: tek çeyrek
+    stats = sync(db, years_back=1, client=client)
+    assert stats["failed"] == 1
+    assert [p.period for p in db.periods("AAAAA")] == before

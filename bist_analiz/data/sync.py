@@ -43,6 +43,7 @@ def sync(
     client: IsYatirimClient | None = None,
     progress: Callable[[int, int, str, str], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
+    on_start: Callable[[int, int, str], None] | None = None,
 ) -> dict[str, int]:
     """Şirket listesini ve fiyatları günceller, sonra mali tabloları çeker.
 
@@ -69,6 +70,8 @@ def sync(
     for i, ticker in enumerate(targets, start=1):
         if should_stop and should_stop():
             break
+        if on_start:  # İş Yatırım yavaşken de ilerleme görünsün: hangi hisse çekiliyor
+            on_start(i - 1, len(targets), ticker)
         try:
             cumulative = client.statements(ticker, today.year - years_back, today.year)
             quarterly = to_quarterly(cumulative)
@@ -76,7 +79,16 @@ def sync(
                 stats["skipped"] += 1
                 status = "atlandı (banka/sigorta veya veri yok)"
             else:
-                db.replace_periods(ticker, quarterly)
+                # kaynak bazen yarım yanıt döndürüyor (ör. yalnız ilk çeyrek): kayıtlı veriden eksikse üzerine yazma
+                first = quarterly[0].period
+                stored = [p.period for p in db.periods(ticker) if p.period >= first]
+                if stored and (quarterly[-1].period < stored[-1] or len(quarterly) < len(stored)):
+                    stats["failed"] += 1
+                    status = f"eksik yanıt ({len(quarterly)} çeyrek, kayıtlı {len(stored)}): kayıtlı veri korundu"
+                    if progress:
+                        progress(i, len(targets), ticker, status)
+                    continue
+                db.merge_periods(ticker, quarterly)  # daha eski çeyrekler (ör. 2019–2023) silinmez
                 stats["ok"] += 1
                 status = f"{len(quarterly)} çeyrek"
             db.mark_updated(ticker, datetime.now().isoformat(timespec="seconds"))

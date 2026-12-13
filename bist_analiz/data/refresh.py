@@ -35,7 +35,6 @@ def refresh_prices(db: Database, ticker: str, client: IsYatirimClient | None = N
     # ilk çekim, uzun boşluk ya da geçmiş fiyatlar değişmiş (yeni temettü/bölünme düzeltmesi): tamamını yenile
     bars = client.prices(ticker, today - timedelta(days=365 * years + 2), today)
     if bars:
-        db.conn.execute("DELETE FROM price_history WHERE ticker = ?", (ticker,))
-        db.save_price_history(ticker, bars)
+        db.replace_price_history(ticker, bars)  # silme + yazma tek işlemde
         db.set_price(ticker, bars[-1].date, bars[-1].close)
     return "tam"
