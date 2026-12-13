@@ -17,6 +17,7 @@ const ATP = (() => {
   // tarama sayfasından gelen tek seferlik ayar
   const q = new URLSearchParams(location.search);
   let urlSet = null;
+  let urlTf = q.get('tf');  // ?tf=1h açıkça istenen periyot: ilk açılışta pin periyodu ezmez
   if (q.get('iv') && q.get('at')) {
     const [m, n, nv] = q.get('at').split(',');
     urlSet = {sym: (q.get('s') || '').toUpperCase(), iv: q.get('iv'), m: +m, n: +n, nv: nv === '1' || nv === 'true'};
@@ -33,10 +34,11 @@ const ATP = (() => {
   function prepare(t) {
     const s = urlSet && urlSet.sym === t ? urlSet : PINS[t] ? {...PINS[t]} : null;
     urlSet = null;
+    const keepTf = !!urlTf; urlTf = null;
     if (s) {
       CH.params.at = {...(baseAt() || {}), coeff: s.m, period: s.n, noVolume: !!s.nv};
       CH.ind.at = true;
-      setInterval_(IV2CH[s.iv] || 'D');
+      if (!keepTf) setInterval_(IV2CH[s.iv] || 'D');
       applied = {sym: t, ...s};
     } else {
       const b = baseAt();

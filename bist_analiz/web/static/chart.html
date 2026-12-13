@@ -187,6 +187,21 @@ select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); 
 #wl-items { overflow: auto; max-height: 45vh; }
 .si-name { font-weight: 600; font-size: 14px; }
 .si-row { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+.side.off { display: none; }
+.side-close { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.side-close .btn, .fav-side-head .btn { font-size: 12px; padding: 1px 8px; }
+#fav-star { font-size: 16px; padding: 2px 8px; line-height: 1; margin-left: -4px; } #fav-star.on { color: #e0a800; } #fav-btn.on, #side-btn.on { background: var(--accent-soft); color: var(--accent); }
+.fav-side { width: 250px; flex: none; border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.fav-side.hidden { display: none; }
+.fav-side-head { padding: 10px 10px 4px; }
+.fav-h, .fav-r { display: grid; grid-template-columns: minmax(0, 1fr) 62px 62px 14px; gap: 4px; font-size: 12px; padding: 5px 10px; align-items: center; }
+.fav-h { color: var(--text-muted); } .fav-h span:not(:first-child), .fav-r .num { text-align: right; }
+.fav-r { cursor: pointer; font-variant-numeric: tabular-nums; } .fav-r:hover { background: var(--surface-2); }
+.fav-r.sel { background: var(--accent-soft); }
+.fav-r small { display: block; color: var(--text-muted); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fav-r .x { border: 0; background: none; color: var(--text-muted); cursor: pointer; padding: 0; font-size: 12px; visibility: hidden; }
+.fav-r:hover .x { visibility: visible; }
+.fav-note { font-size: 11px; padding: 8px 10px; }
 .help { font-size: 11px; color: var(--text-muted); line-height: 1.6; }
 .help kbd { font: inherit; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--surface-2); }
 </style>
@@ -199,6 +214,7 @@ select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); 
     <input id="search" placeholder="Sembol ara… (oran: FROTO/TOASO)" autocomplete="off">
     <div class="suggest" id="suggest"></div>
   </div>
+  <button class="btn" id="fav-star" title="Bu hisseyi favorilere ekle / çıkar">☆</button>
   <div class="seg" id="ch-interval"><button data-v="1h" title="1 saat">1s</button><button data-v="2h" title="2 saat">2s</button><button data-v="3h" title="3 saat">3s</button><button data-v="4h" title="4 saat">4s</button><i class="seg-sep"></i><button data-v="D" class="on" title="Günlük">G</button><button data-v="W" title="Haftalık">H</button><button data-v="M" title="Aylık">A</button></div>
   <select id="ch-type" title="Grafik tipi">
     <option value="candle">Mum</option>
@@ -212,6 +228,8 @@ select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); 
   <div class="seg" id="ch-unit"><button data-v="close" class="on">TL</button><button data-v="usd_close">$</button><button data-v="index_rel">BIST 100'e göre</button></div>
   <span class="spacer"></span>
   <span class="muted" id="ch-warn" style="font-size:12px"></span>
+  <button class="btn" id="fav-btn" title="Favoriler listesini sağda aç / kapat">★ Favoriler</button>
+  <button class="btn" id="side-btn" title="Sağ paneli (AlphaTrend ayarı, tarayıcı, …) aç / kapat">◨ Panel</button>
   <button class="btn" id="theme-btn" title="Tema">◐</button>
 </div>
 
@@ -231,6 +249,12 @@ select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); 
 
 
 
+
+<dialog id="sys-dlg" class="dlg" style="width:min(1100px,94vw)">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><h3 id="sys-dlg-title" style="margin:0"></h3>
+    <span class="spacer" style="flex:1"></span><button class="btn" id="sys-dlg-close">Kapat</button></div>
+  <div id="sys-dlg-body" style="max-height:75vh;overflow:auto"></div>
+</dialog>
 
 <div class="body">
   <div class="tools" id="ch-tools">
@@ -252,6 +276,7 @@ select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); 
   </div>
   <div class="main">
     <div class="legend" id="ch-legend"></div>
+    <div class="sys-banner hidden" id="sys-banner"></div>
     <div class="draw-bar hidden" id="draw-bar"></div>
     <div class="panes" id="ch-panes"></div>
     <div class="bottom">
@@ -262,7 +287,18 @@ select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); 
       <span class="muted" style="font-size:11px"><span id="ch-note">Düzeltilmiş fiyat · Açılış = önceki kapanış (kaynakta açılış yok)</span> · Grafik motoru: <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:inherit">TradingView Lightweight Charts™</a></span>
     </div>
   </div>
-  <aside class="side">
+  <aside class="side" id="side" style="overflow:auto">
+    <div class="side-close"><span class="muted">Panel</span><button class="btn" id="side-close" title="Paneli kapat: grafik genişler">✕</button></div>
+    <div class="side-sec hidden" id="sys-side">
+      <div class="side-head"><b id="sys-title">◆ Teyitli AlphaTrend (1s)</b><button class="btn" id="sys-list" style="font-size:12px;padding:3px 8px" title="Sistemin çalıştığı likit 200 hisse">Hisseler</button></div>
+      <div id="sys-box"></div>
+    </div>
+    <div class="side-sec">
+      <div class="side-head"><b>📡 Sistem tarayıcı</b><span style="display:flex;gap:4px">
+        <button class="btn" id="notify-btn" style="font-size:12px;padding:3px 8px">🔕 Bildirim kapalı</button>
+        <button class="btn" id="scan-btn" style="font-size:12px;padding:3px 8px">Tara</button></span></div>
+      <div id="scan-box" style="max-height:30vh;overflow:auto"></div>
+    </div>
     <div class="side-sec">
       <div class="side-head"><b style="white-space:nowrap">İzleme listesi</b><span class="spacer" style="flex:1"></span><button class="btn" id="wl-add" style="font-size:12px;padding:3px 8px;white-space:nowrap"></button></div>
       <div class="wl-head"><span>Sembol</span><span>Son</span><span>Değ.</span></div>
@@ -287,6 +323,12 @@ select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); 
       Mıknatıs açıkken noktalar en yakın OHLC değerine yapışır.
     </div>
   </aside>
+  <aside class="fav-side hidden" id="fav-side">
+    <div class="side-head fav-side-head"><b>★ Favoriler</b><button class="btn" id="fav-close" title="Kapat">✕</button></div>
+    <div class="fav-h"><span>Sembol</span><span>Son</span><span>Günlük</span></div>
+    <div id="fav-rows"></div>
+    <div class="muted fav-note" id="fav-note"></div>
+  </aside>
 </div>
 
 <script>
@@ -309,6 +351,7 @@ if (localStorage.getItem('theme')) document.documentElement.dataset.theme = loca
 <script src="/static/drawings.js"></script>
 <script src="/static/chart.js"></script>
 <script src="/static/at_panel.js"></script>
+<script src="/static/system.js"></script>
 <script>
 // ---------- sembol arama ----------
 const search = $('#search'), suggest = $('#suggest');
@@ -351,7 +394,12 @@ $('#theme-btn').addEventListener('click', () => {
 
 (async () => {
   try { companies = await api('/api/companies'); } catch { companies = []; }
-  const t = (new URLSearchParams(location.search).get('s') || localStorage.getItem('ch-last') || 'THYAO').toUpperCase();
+  const q = new URLSearchParams(location.search), tf = q.get('tf');
+  const t = (q.get('s') || localStorage.getItem('ch-last') || 'THYAO').toUpperCase();
+  if (tf && document.querySelector(`#ch-interval button[data-v="${CSS.escape(tf)}"]`)) {  // ?tf=1h ile periyot seçilebilir
+    CH.interval = tf; document.querySelectorAll('#ch-interval button').forEach(x => x.classList.toggle('on', x.dataset.v === tf));
+    if (tf !== 'D') { CH.range = null; document.querySelectorAll('#ch-range button').forEach(x => x.classList.remove('on')); }
+  }
   search.value = t;
   chartOpen(t);
 })();

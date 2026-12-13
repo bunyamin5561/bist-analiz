@@ -101,6 +101,7 @@ tr.r:hover td { background: var(--surface-2); }
           <option value="fresh">En taze</option><option value="chg-desc">Değişim ↓</option>
           <option value="chg-asc">Değişim ↑</option><option value="score">⭐ Skor</option><option value="fscore">Puan (0–100)</option>
         </select></label>
+      <button class="btn" id="f-clear" title="Mum, sinyal, skor, puan ve bildirim filtrelerini kaldırır; sıralama ve kapsam aynı kalır">✖ Filtreleri temizle</button>
     </div>
     <div class="row" style="margin-top:10px">
       <button class="btn" id="notify-on">🔔 Görünenlere bildirim aç</button>
@@ -115,8 +116,8 @@ tr.r:hover td { background: var(--surface-2); }
 
   <div class="card" style="padding:0">
     <table>
-      <thead><tr><th></th><th>Sinyal</th><th>Hisse</th><th class="num">Mum önce</th><th>Periyot · Ayar</th><th>Sinyal tarihi</th>
-        <th class="num">@ Fiyat</th><th class="num">Son</th><th class="num">Değişim</th><th class="num" title="AlphaTrend en iyi ayarının işlem cezalı getirisi">⭐ Skor</th><th class="num" title="Hisse tarayıcıdaki 100 puanlık temel analiz puanı">Puan</th><th title="Telegram bildirimi">🔔</th></tr></thead>
+      <thead><tr><th data-k="src"></th><th data-k="side">Sinyal</th><th data-k="sym">Hisse</th><th class="num" data-k="ago">Mum önce</th><th data-k="iv">Periyot · Ayar</th><th data-k="t">Sinyal tarihi</th>
+        <th class="num" data-k="price">@ Fiyat</th><th class="num" data-k="last">Son</th><th class="num" data-k="chg">Değişim</th><th class="num" data-k="score" title="AlphaTrend en iyi ayarının işlem cezalı getirisi">⭐ Skor</th><th class="num" data-k="fscore" title="Hisse tarayıcıdaki 100 puanlık temel analiz puanı">Puan</th><th data-k="notify" title="Telegram bildirimi">🔔</th></tr></thead>
       <tbody id="rows"><tr><td colspan="12" class="empty">Taramak için 📡 Tara'ya basın.</td></tr></tbody>
     </table>
   </div>
@@ -139,7 +140,7 @@ const watchlist = () => JSON.parse(localStorage.getItem('watchlist') || '["THYAO
 
 // filtre ayarları hatırlanır
 const FKEY = 'at-scan-f';
-const F = Object.assign({scope: 'portfolio', max: '', side: 'AL', score: '', fscore: '', notify: false, sort: 'fresh'}, JSON.parse(localStorage.getItem(FKEY) || '{}'));
+const F = Object.assign({scope: 'portfolio', max: '', side: 'AL', score: '', fscore: '', notify: false, sort: 'fresh', col: '', dir: -1}, JSON.parse(localStorage.getItem(FKEY) || '{}'));
 $('#scope').value = F.scope; $('#f-max').value = F.max; $('#f-side').value = F.side; $('#f-score').value = F.score; $('#f-fscore').value = F.fscore;
 $('#f-notify').checked = F.notify; $('#f-sort').value = F.sort;
 function readF() {
@@ -162,10 +163,34 @@ function visibleRows() {
   if (F.notify) r = r.filter(x => x.notify);
   const by = {fresh: (a, b) => b.t - a.t || a.ago - b.ago, 'chg-desc': (a, b) => b.chg - a.chg, 'chg-asc': (a, b) => a.chg - b.chg,
               score: (a, b) => (b.score ?? -1e9) - (a.score ?? -1e9), fscore: (a, b) => (b.fscore ?? -1) - (a.fscore ?? -1)}[F.sort];
+  if (F.col && COLS[F.col]) {
+    // başlığa tıklayarak sıralama: boş değerler yöne bakmadan sona
+    const val = COLS[F.col], d = F.dir;
+    return r.sort((a, b) => {
+      const va = val(a), vb = val(b);
+      if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
+      return (typeof va === 'string' ? va.localeCompare(vb, 'tr') : va - vb) * d;
+    });
+  }
   return r.sort(by);
 }
 
+// başlık sıralaması: sütun → değer; ilk tıklamada metinler A→Z, sayılar büyükten küçüğe (Mum önce küçükten büyüğe)
+const IVO = {'1h': 1, '2h': 2, '4h': 3, d: 4};
+const COLS = {src: x => x.src === 'pin' ? 0 : 1, side: x => x.side, sym: x => x.sym, ago: x => x.ago,
+  iv: x => (IVO[x.iv] ?? 9) * 1e6 + x.m * 1e3 + x.n, t: x => x.t, price: x => x.price, last: x => x.last, chg: x => x.chg,
+  score: x => x.score, fscore: x => x.fscore, notify: x => x.notify ? 1 : 0};
+const ASC_FIRST = ['side', 'sym', 'ago', 'iv', 'src'];
+function sortHeads() {
+  document.querySelectorAll('th[data-k]').forEach(th => {
+    th.style.cursor = 'pointer'; th.style.userSelect = 'none';
+    const base = th.dataset.base ?? (th.dataset.base = th.innerHTML);
+    th.innerHTML = base + (F.col === th.dataset.k ? (F.dir > 0 ? ' ▲' : ' ▼') : '');
+  });
+}
+
 function render() {
+  sortHeads();
   VISIBLE = visibleRows();
   $('#notify-on').textContent = `🔔 Görünenlere bildirim aç (${VISIBLE.length})`;
   const res = ST && ST.result;
@@ -188,7 +213,8 @@ function render() {
       <td><input type="checkbox" data-n="${x.sym}" ${x.notify ? 'checked' : ''} title="Telegram bildirimi"></td></tr>`).join('');
   }
   const e = res.errors || [];
-  $('#errors').textContent = e.length ? `${res.error_count} hisse alınamadı: ` + e.slice(0, 8).join(' · ') : '';
+  $('#errors').textContent = [res.score_error ? '⚠ ' + res.score_error : '',
+    e.length ? `${res.error_count} hisse alınamadı: ` + e.slice(0, 8).join(' · ') : ''].filter(Boolean).join(' · ');
 }
 
 function renderStatus() {
@@ -280,11 +306,21 @@ $('#rows').addEventListener('click', e => {
   const x = VISIBLE.find(r => r.sym === tr.dataset.s);
   window.open(`/chart?s=${x.sym}&iv=${x.iv}&at=${x.m},${x.n},${x.nv ? 1 : 0}`, '_blank');
 });
+document.querySelectorAll('th[data-k]').forEach(th => th.addEventListener('click', () => {
+  const k = th.dataset.k;
+  if (F.col === k) F.dir = -F.dir; else { F.col = k; F.dir = ASC_FIRST.includes(k) ? 1 : -1; }
+  localStorage.setItem(FKEY, JSON.stringify(F)); render();
+}));
+$('#f-sort').addEventListener('change', () => { F.col = ''; });  // açılır listeden seçim başlık sıralamasını bırakır
 ['#f-max', '#f-side', '#f-score', '#f-notify', '#f-sort'].forEach(s => $(s).addEventListener('change', () => { readF(); render(); }));
 $('#scope').addEventListener('change', () => { readF(); ST = null; $('#rows').innerHTML = ''; poll(); });  // kapsamın kayıtlı son taraması
 $('#f-max').addEventListener('input', () => { readF(); render(); });
 $('#f-score').addEventListener('input', () => { readF(); render(); });
 $('#f-fscore').addEventListener('input', () => { readF(); render(); });
+$('#f-clear').addEventListener('click', () => {
+  $('#f-max').value = ''; $('#f-side').value = 'all'; $('#f-score').value = ''; $('#f-fscore').value = ''; $('#f-notify').checked = false;
+  readF(); render();
+});
 
 $('#theme-btn').addEventListener('click', () => {
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;

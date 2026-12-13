@@ -23,14 +23,14 @@ import requests
 from ..core.forecast import Assumptions, forecast
 from ..core.ratios import compute_ratios, piotroski_f_score
 from ..core.score import base_metrics, score_company, sector_medians, windows
-from ..core.statements import FinancialPeriod, ttm
+from ..core.statements import NUMERIC_FIELDS, FinancialPeriod, ttm
 from ..core.valuation.dcf import dcf, sensitivity
 from ..core.valuation.multiples import market_multiples
-from ..data.db import DEFAULT_DB, Database
+from ..data.db import DEFAULT_DB, Database, start_watchdog
 from ..core.live import liquid_universe, run_system, xu100_series
 from ..data.isyatirim import IsYatirimClient
 from ..data import at_store
-from . import at_api
+from . import at_api, market
 
 DRAW_DIR = Path(DEFAULT_DB).parent / "drawings"
 
@@ -117,9 +117,8 @@ def company_summary(db: Database, ticker: str) -> dict | None:
         },
         "quarters": [
             {
-                "period": p.period, "revenue": p.revenue, "gross_profit": p.gross_profit, "ebit": p.ebit,
-                "ebitda": p.ebitda, "net_income": p.net_income, "fcf": p.free_cash_flow,
-                "net_debt": p.net_debt, "equity": p.equity,
+                "period": p.period, **{k: getattr(p, k) for k in NUMERIC_FIELDS},
+                "ebitda": p.ebitda, "fcf": p.free_cash_flow, "net_debt": p.net_debt, "total_debt": p.total_debt,
             }
             for p in periods
         ],
@@ -168,7 +167,30 @@ def screener(db: Database) -> list[dict]:
         if not s:
             continue
         m, r = s["multiples"], s["ratios"]
+        q = s["quarters"]
+
+        def ttm_growth(k):  # son 4 çeyrek toplamı / önceki 4 çeyrek toplamı − 1 (önceki dönem pozitif olmalı)
+            if len(q) < 8:
+                return None
+            a, b = sum(p[k] or 0 for p in q[-4:]), sum(p[k] or 0 for p in q[-8:-4])
+            return a / b - 1 if b > 0 else None
+
         rows.append({
+            "net_marj": r.get("net_marj"), "brut_marj": r.get("brut_marj"), "roa": r.get("roa"), "cari_oran": r.get("cari_oran"),
+            "borc_ozkaynak": r.get("borc_ozkaynak"), "fcf_marji": r.get("fcf_marji"), "fd_satis": m.get("fd_satis"),
+            "ev": m.get("firma_degeri"), "mcap_db": m.get("piyasa_degeri"), "ebitda": s["ttm"].get("ebitda"),
+            "net_income": s["ttm"].get("net_income"), "equity": s["ttm"].get("equity"),
+            "g_rev": ttm_growth("revenue"), "g_ni": ttm_growth("net_income"), "period": s["ttm_period"].replace("-TTM", ""),
+            "g_ebitda": ttm_growth("ebitda"), "kaldirac": r.get("kaldirac"),
+            # özkaynak büyümesi: son çeyrek / bir yıl önceki çeyrek
+            "g_eq": (q[-1]["equity"] / q[-5]["equity"] - 1) if len(q) >= 5 and (q[-5]["equity"] or 0) > 0 else None,
+            # bilanço (son çeyrek sonu)
+            **{"b_" + k: q[-1].get(k) for k in ("cash", "current_assets", "total_assets", "total_debt", "net_debt",
+                                                "total_liabilities", "equity")},
+            # gelir tablosu ve nakit akımı: son 4 çeyrek toplamı
+            **{"t_" + k: (sum(p.get(k) or 0 for p in q[-4:]) if len(q) >= 4 else None)
+               for k in ("revenue", "gross_profit", "ebit", "ebitda", "net_income", "operating_cash_flow", "capex", "fcf",
+                         "dividends_paid", "monetary_gain_loss")},
             "ticker": t, "name": s["name"], "sector": s["sector"], "price": s["price"],
             "market_cap": m.get("piyasa_degeri"), "fk": m.get("fk"), "pd_dd": m.get("pd_dd"),
             "fd_favok": m.get("fd_favok"), "roe": r["roe"], "favok_marji": r["favok_marji"],
@@ -266,6 +288,60 @@ def intraday(ticker: str) -> dict:
     with _PRICE_LOCK:
         _INTRADAY[ticker] = (now, bars)
     return {"ticker": ticker, "bars": bars}
+
+
+_TODAY: dict = {}
+
+
+def _bist_tick(p: float) -> float:
+    """BIST pay fiyat adımı."""
+    for lim, step in ((20, 0.01), (50, 0.02), (100, 0.05), (250, 0.1), (500, 0.25), (1000, 0.5), (2500, 1.0)):
+        if p < lim:
+            return step
+    return 2.5
+
+
+def today_bars(ticker: str) -> dict:
+    """Gün içi 5 dakikalık mumlar ve günün özeti (Yahoo, ~15 dk gecikmeli). 2 dakika önbellek.
+
+    Taban/tavan önceki kapanışın ±%10'u, fiyat adımına yuvarlanır (yaklaşık; borsanın ilan ettiği değerle farklı olabilir).
+    """
+    now = time.time()
+    with _PRICE_LOCK:
+        hit = _TODAY.get(ticker)
+    if hit and now - hit[0] < 120:
+        return hit[1]
+    resp = requests.get(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}.IS",
+        params={"interval": "5m", "range": "1d"},
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}, timeout=20,
+    )
+    resp.raise_for_status()
+    res = (resp.json().get("chart", {}).get("result") or [None])[0]
+    if not res:
+        raise ValueError("Gün içi veri bulunamadı")
+    meta, off = res["meta"], res["meta"].get("gmtoffset", 10800)
+    q = (res.get("indicators", {}).get("quote") or [{}])[0]
+    bars = []
+    for i, ts in enumerate(res.get("timestamp") or []):
+        o, h, l, c, v = (q.get(k, [None] * (i + 1))[i] for k in ("open", "high", "low", "close", "volume"))
+        if None in (o, h, l, c):
+            continue
+        bars.append({"t": ts + off, "o": o, "h": h, "l": l, "c": c, "v": v or 0})
+    prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+    out = {
+        "ticker": ticker, "bars": bars, "price": meta.get("regularMarketPrice"), "prev_close": prev,
+        "high": meta.get("regularMarketDayHigh"), "low": meta.get("regularMarketDayLow"),
+        "volume_tl": sum(b["v"] * b["c"] for b in bars) or None,
+        "time": (meta.get("regularMarketTime") or 0) + off,
+    }
+    if prev:
+        st = _bist_tick(prev)
+        out["floor"] = round(-(-prev * 0.9 // st) * st, 2)
+        out["ceiling"] = round((prev * 1.1 // st) * st, 2)
+    with _PRICE_LOCK:
+        _TODAY[ticker] = (now, out)
+    return out
 
 
 def quotes(db: Database, tickers: list[str]) -> list[dict]:
@@ -454,7 +530,9 @@ def start_sync(tickers: list[str] | None) -> bool:
 
     def worker():
         try:
-            st = sync(_db(), tickers, progress=progress, should_stop=lambda: SYNC.stop)
+            # son 1 günde güncellenen şirketler atlanır: durdurup yeniden başlatınca kaldığı yerden devam eder
+            st = sync(_db(), tickers, progress=progress, should_stop=lambda: SYNC.stop, stale_days=None if tickers else 1,
+                       on_start=lambda i, n, t: progress(i, n, t, "çekiliyor…"))
             msg = f"Bitti. Başarılı {st['ok']}, atlanan {st['skipped']}, hatalı {st['failed']}"
         except Exception as e:
             msg = f"Hata: {e}"
@@ -525,11 +603,27 @@ class Handler(BaseHTTPRequestHandler):
                 r = all_scores(_db()).get(t)
                 return self._json(r) if r else self._json({"error": f"{t} için puan hesaplanamadı (mali tablo yok)"}, 404)
             if path.startswith("/api/company/"):
-                s = company_summary(_db(), path.removeprefix("/api/company/").upper())
+                db, t = _db(), path.removeprefix("/api/company/").upper()
+                s = company_summary(db, t)
+                if s is None:  # finansal tablosu olmayan hisse (ör. bankalar): fiyat sayfası yine açılsın
+                    info, price = db.company(t), db.latest_price(t)
+                    if info or price:
+                        s = {**(info or {"ticker": t, "name": t, "sector": "", "market_cap_mn": None, "updated": None}),
+                             "price": price, "no_fin": True, "ttm_period": None, "ratios": {}, "multiples": {},
+                             "piotroski": None, "ttm": {}, "quarters": []}
                 return self._json(s) if s else self._json({"error": "Bu şirket için yeterli veri yok"}, HTTPStatus.NOT_FOUND)
             if path == "/api/quotes":
                 q = parse_qs(urlparse(self.path).query).get("t", [""])[0]
                 return self._json(quotes(_db(), [t.strip().upper() for t in q.split(",") if t.strip()]))
+            if path == "/api/market":
+                return self._json(market.market(_db()))
+            if path == "/api/assets":
+                g = parse_qs(urlparse(self.path).query).get("g", ["strip"])[0]
+                return self._json(market.assets(g))
+            if path == "/api/kap":
+                return self._json(market.kap_news())
+            if path == "/api/reports":
+                return self._json(market.latest_reports(_db()))
             if path == "/api/dips":
                 return self._json(collect_dips())
             if path == "/api/liquid":
@@ -547,6 +641,8 @@ class Handler(BaseHTTPRequestHandler):
                 if ph.get("error"):
                     res["data_warning"] = ph["error"]
                 return self._json(res)
+            if path.startswith("/api/today/"):
+                return self._json(today_bars(path.removeprefix("/api/today/").upper()))
             if path.startswith("/api/intraday/"):
                 return self._json(intraday(path.removeprefix("/api/intraday/").upper()))
             if path.startswith("/api/prices/"):
@@ -577,11 +673,13 @@ class Handler(BaseHTTPRequestHandler):
                 snap = at_api.JOB.snapshot(parse_qs(urlparse(self.path).query).get("scope", [None])[0])
                 res = snap.get("result")
                 if res and res.get("rows"):  # hisse tarayıcıdaki 100 puanlık temel analiz puanı
+                    err = None
                     try:
                         sc = all_scores(_db())
-                    except Exception:
-                        sc = {}
-                    snap["result"] = res | {"rows": [r | {"fscore": (sc.get(r["sym"]) or {}).get("score"),
+                    except Exception as e:  # sessizce boş bırakma: sayfada göster, günlüğe yaz
+                        sc, err = {}, f"Puanlar hesaplanamadı: {e}"
+                        print(f"[at-scan] {err}", flush=True)
+                    snap["result"] = res | {"score_error": err, "rows": [r | {"fscore": (sc.get(r["sym"]) or {}).get("score"),
                                                           "grade": (sc.get(r["sym"]) or {}).get("grade")} for r in res["rows"]]}
                 return self._json(snap)
             self.send_error(HTTPStatus.NOT_FOUND)
@@ -654,6 +752,7 @@ def main(argv: list[str] | None = None) -> None:
             webbrowser.open(url)
         return
     print(f"BIST Analiz çalışıyor: {url}  (kapatmak için bu pencereyi kapatın)", flush=True)
+    start_watchdog(DB_PATH, log=lambda m: print(m, flush=True))  # takılan veritabanı işlemlerini geri alır
     threading.Thread(target=at_store.SYNC.pull, kwargs={"force": True}, daemon=True).start()  # son pinleri GitHub'dan al
     # otomatik sistem taraması kapalı (sistemler arayüzden kaldırıldı)
     # threading.Thread(target=auto_scan_loop, daemon=True).start()

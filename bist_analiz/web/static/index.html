@@ -185,70 +185,471 @@ body.chart-mode footer { display: none; }
   box-shadow: 0 6px 24px rgba(0,0,0,.12); padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 190px; }
 .ind-menu .chk { font-size: 13px; color: var(--text-primary); }
 .sw { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+
+/* ---------- ana ekran düzeni: sol menü · orta · sağ panel ---------- */
+:root[data-theme="dark"] { --bg: #0c0c0c; --surface-1: #161616; --surface-2: #222; --border: #2a2a2a; }
+body { overflow: hidden; }
+.app { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: 100vh; gap: 8px; padding: 0 8px 0 0; }
+@media (max-width: 1100px) { .app { grid-template-columns: 250px minmax(0, 1fr); } }
+/* favoriler ve akış sol menünün altında; menü uzunsa tüm sol sütun kayar */
+.side { overflow-y: auto; }
+.side .nav { flex: none; overflow: visible; }
+.side-panels { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; flex: 1 0 auto; }
+.side-panels .panel { flex: none; }
+.side-panels .fav-list { max-height: 320px; } .side-panels .flow-list { max-height: 360px; }
+.side-panels .panel-hd { padding: 10px 12px 6px; font-size: 14px; }
+.side-panels .fav-head, .side-panels .fav-row { padding-left: 10px; padding-right: 10px; grid-template-columns: 30px 1fr auto 70px; }
+.side-panels .fav-head { grid-template-columns: 1fr auto 70px; }
+.side-panels .flow-item { padding: 8px 12px; } .side-panels .flow-item .txt { font-size: 13px; }
+.side-panels .seg2.sm button { padding: 3px 6px; font-size: 12px; }
+.side-panels .panel-hd { flex-wrap: wrap; }
+.side { background: var(--bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; padding: 12px 8px; }
+.side .brand { padding: 2px 8px 12px; font-size: 18px; justify-content: space-between; }
+.side .search { max-width: none; flex: 0 0 auto; margin-bottom: 10px; }
+.side .search input { padding: 9px 12px 9px 34px; background: var(--surface-1); }
+.side .search::before { content: "⌕"; position: absolute; left: 11px; top: 6px; font-size: 17px; color: var(--text-muted); }
+.side .suggest { top: 42px; z-index: 30; }
+.nav { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.nav a { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; color: var(--text-primary);
+  text-decoration: none; cursor: pointer; font-size: 15px; user-select: none; }
+.nav a:hover { background: var(--surface-1); }
+.nav a.active { background: var(--surface-2); font-weight: 600; }
+.nav a .ic { width: 20px; text-align: center; color: var(--text-secondary); font-size: 15px; }
+.nav a .chev { margin-left: auto; color: var(--text-muted); font-size: 11px; transition: transform .15s; }
+.nav a.open .chev { transform: rotate(180deg); }
+.nav .subnav { display: none; flex-direction: column; gap: 1px; padding-left: 30px; }
+.nav .subnav.open { display: flex; }
+.nav .subnav a { font-size: 14px; padding: 6px 10px; color: var(--text-secondary); }
+.nav .subnav a.active { color: var(--text-primary); }
+.nav hr { border: 0; border-top: 1px solid var(--border); margin: 8px 4px; width: auto; }
+.nav .ext { font-size: 11px; color: var(--text-muted); }
+.side-foot { border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.side-foot .sync-box { flex-wrap: wrap; }
+.side-foot .row { display: flex; gap: 6px; }
+.side-foot .btn { flex: 1; font-size: 13px; }
+.center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.topbar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; margin-top: 4px; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 12px; font-size: 15px; }
+.topbar b { font-weight: 600; } .topbar .muted { font-size: 15px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); display: inline-block; }
+.dot.on { background: #22c55e; box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 25%, transparent); }
+.center main { flex: 1; overflow: auto; max-width: none; padding: 14px 4px 40px; margin: 0; }
+.center footer { padding: 8px; }
+.right { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 4px 0 8px; }
+.panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; min-height: 0; }
+.panel-hd { display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px; font-weight: 700; font-size: 16px; }
+.panel-hd .spacer { flex: 1; }
+.icon-btn { border: 0; background: none; color: var(--text-secondary); cursor: pointer; font-size: 15px; padding: 4px 6px; border-radius: 6px; }
+.icon-btn:hover { background: var(--surface-2); color: var(--text-primary); }
+.fav { flex: 1 1 55%; } .flow { flex: 1 1 45%; }
+.fav-list, .flow-list { overflow: auto; flex: 1; }
+.fav-head, .fav-row { display: grid; grid-template-columns: 34px 1fr auto 84px; gap: 8px; align-items: center; padding: 6px 16px; }
+.fav-head { grid-template-columns: 1fr auto 84px; font-size: 13px; color: var(--text-secondary); padding-top: 0; }
+.fav-head span:not(:first-child) { text-align: right; }
+.fav-row { border-top: 1px solid var(--border); cursor: pointer; }
+.fav-row:hover { background: var(--surface-2); }
+.fav-row .tk2 b { display: block; font-size: 14px; } .fav-row .tk2 small { color: var(--text-muted); font-size: 12px; }
+.fav-row .px { text-align: right; font-weight: 600; }
+.fav-row .x { display: none; }
+.fav.editing .fav-row .x { display: inline-block; }
+.fav-add { display: none; padding: 6px 16px 10px; gap: 6px; }
+.fav.editing .fav-add { display: flex; }
+.fav-add input { flex: 1; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font: inherit; }
+.logo { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; flex: none; }
+.chg { display: inline-block; min-width: 70px; text-align: center; padding: 3px 8px; border-radius: 6px; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+.chg.up { background: color-mix(in srgb, var(--good) 18%, transparent); color: #3ddc6a; }
+.chg.down { background: color-mix(in srgb, var(--critical) 20%, transparent); color: #ff6b6b; }
+.chg.flat { background: var(--surface-2); color: var(--text-secondary); }
+:root[data-theme="light"] .chg.up { color: #0a7a1f; } :root[data-theme="light"] .chg.down { color: #b42323; }
+.flow-item { padding: 10px 16px; border-top: 1px solid var(--border); cursor: pointer; }
+.flow-item:hover { background: var(--surface-2); }
+.flow-item .meta2 { display: flex; gap: 6px; font-size: 12px; color: var(--text-muted); align-items: center; }
+.flow-item .meta2 .src { color: var(--accent); font-weight: 600; }
+.flow-item .meta2 .tm { margin-left: auto; }
+.flow-item .txt { margin-top: 3px; font-size: 14px; }
+.seg2 { display: flex; gap: 4px; }
+.seg2 button { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 15px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+.seg2 button.on { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+.seg2.sm button { font-size: 13px; padding: 4px 8px; }
+/* ana sayfa */
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-bottom: 18px; }
+.strip .it { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.strip .it:hover { border-color: var(--text-muted); }
+.strip .nm { font-size: 12px; color: var(--text-secondary); display: flex; justify-content: space-between; }
+.strip .pr { font-size: 18px; font-weight: 700; margin-top: 2px; }
+.sec-hd { display: flex; align-items: center; gap: 14px; margin: 6px 0 10px; }
+.sec-hd h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+.sec-hd .spacer { flex: 1; }
+.linkbtn { border: 0; background: none; color: var(--text-primary); font: inherit; font-weight: 600; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+.linkbtn:hover { background: var(--surface-2); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.cards .empty-c { grid-column: 1 / -1; border: 1px dashed var(--border); border-radius: 14px; padding: 36px 20px; text-align: center; color: var(--text-secondary); }
+.cards .empty-c b { color: var(--text-primary); display: block; margin: 10px 0 6px; font-size: 16px; }
+.hcard { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; cursor: pointer; position: relative; }
+.hcard:hover { border-color: var(--text-muted); }
+.hcard .top { display: flex; gap: 10px; align-items: center; }
+.hcard .top .nm { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+.hcard .rm { position: absolute; top: 6px; right: 6px; display: none; }
+.hcard:hover .rm { display: block; }
+.hcard .row2 { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.hcard .row2 .p { font-size: 20px; font-weight: 700; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 1100px) { .two { grid-template-columns: 1fr; } }
+.box { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; min-width: 0; display: flex; flex-direction: column; }
+.box .seg2 { padding: 14px 16px 10px; }
+.box-foot { border-top: 1px solid var(--border); padding: 10px 16px; font-size: 12px; color: var(--text-muted); }
+.mv { display: grid; grid-template-columns: 1fr 1fr; }
+.mv > div { min-width: 0; } .mv > div + div { border-left: 1px solid var(--border); }
+.mv-row { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-top: 1px solid var(--border); cursor: pointer; min-height: 58px; }
+.mv-row:hover { background: var(--surface-2); }
+.mv-row .l2 { flex: 1; min-width: 0; font-size: 15px; }
+.mv-row .l2 small { display: block; color: var(--text-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--border); cursor: pointer; }
+.rep-row:hover { background: var(--surface-2); }
+.rep-row .nums { text-align: right; font-size: 12px; color: var(--text-secondary); }
+.rep-row .nums b { color: var(--text-primary); font-size: 14px; }
+/* listeler */
+.list-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.list-card .scroll { max-height: calc(100vh - 210px); }
+.dt tbody tr { cursor: pointer; } .dt tbody tr:hover { background: var(--surface-2); }
+.dt th { cursor: pointer; user-select: none; }
+.dt td.tkc { display: flex; align-items: center; gap: 10px; }
+.dt td.tkc .logo { width: 26px; height: 26px; font-size: 11px; }
+.star { cursor: pointer; color: var(--text-muted); font-size: 16px; border: 0; background: none; }
+.star.on { color: #f5b301; }
+.rng { display: inline-block; width: 90px; height: 4px; border-radius: 2px; background: var(--surface-2); position: relative; vertical-align: middle; }
+.rng i { position: absolute; top: -3px; width: 4px; height: 10px; border-radius: 2px; background: var(--accent); }
+.pg-title { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 14px; }
+.pg-title h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+.pg-title .muted { font-size: 13px; }
+
+/* ---------- hisse analiz sayfası ---------- */
+.co { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
+.co-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 1px; padding: 4px 0; }
+.co-nav a { padding: 6px 10px; border-radius: 7px; font-size: 13px; color: var(--text-primary); cursor: pointer; user-select: none; }
+.co-nav a.sub { padding-left: 24px; color: var(--text-secondary); }
+.co-nav a:hover { background: var(--surface-1); } .co-nav a.on { background: var(--surface-2); font-weight: 600; color: var(--text-primary); }
+.co-grp { font-size: 13px; padding: 8px 10px 2px; color: var(--text-primary); }
+.co-main { min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+.co-hd { display: flex; align-items: center; gap: 12px; }
+.co-hd .logo { width: 44px; height: 44px; font-size: 15px; border-radius: 10px; }
+.co-id h1 { display: inline; margin: 0; font-size: 22px; letter-spacing: -.01em; }
+.co-id .star { font-size: 18px; vertical-align: 2px; }
+.score-star { position: relative; width: 46px; height: 46px; border: 0; background: none; padding: 0; cursor: pointer; vertical-align: middle; margin: -10px 2px -10px 6px; }
+.score-star svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #f5b301; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.score-star b { position: relative; display: block; padding-top: 4px; font-size: 13px; font-weight: 800; color: #1a1200; font-variant-numeric: tabular-nums; }
+.score-star.low svg { fill: #b98a12; } .score-star:hover svg { fill: #ffc72c; } .co-id .badge { vertical-align: 3px; }
+.co-name { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.co-px { text-align: right; } .co-px b { font-size: 24px; } .co-px .muted { font-size: 12px; margin-top: 2px; }
+.co-stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+.co-stats b { color: var(--text-primary); font-weight: 600; }
+.co-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+.co-tabs button { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 7px; cursor: pointer; text-align: left; }
+.co-tabs button small { display: block; font-size: 11px; font-weight: 600; }
+.co-tabs button.on { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+.co-dctl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; }
+.co-dctl .px-sum { font-size: 12px; color: var(--text-secondary); }
+.co-sec-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .co-sec-hd h2 { margin: 0; font-size: 15px; }
+.co-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.co-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .co-two, .co-three { grid-template-columns: 1fr; } .co { grid-template-columns: 1fr; } .co-nav { display: none; } }
+.ft { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ft th, .ft td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.ft th { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+.ft td:first-child, .ft th:first-child { text-align: left; font-weight: 600; color: var(--text-primary); }
+.ft th:first-child small { display: block; font-weight: 400; color: var(--text-muted); font-size: 11px; }
+.ft .pc { font-size: 12px; width: 56px; } .ft tr.tot td { border-top: 2px solid var(--border); }
+.ft tbody tr:hover { background: var(--surface-2); }
+.co-scroll { overflow-x: auto; }
+.co.no-fin .fin-only { display: none !important; }
+.co-nofin { background: var(--surface-1); border: 1px dashed var(--border); border-radius: 14px; padding: 18px; color: var(--text-secondary); font-size: 14px; }
+.co-chart svg text { font-size: 11px; }
+
+/* ---------- hisseler: gelişmiş filtre ---------- */
+.af { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+.af-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.af-presets button { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+.af-presets button:hover { border-color: var(--text-muted); } .af-presets button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.af-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 14px; }
+.af-f { display: grid; grid-template-columns: 1fr 62px 62px; gap: 4px; align-items: center; font-size: 12px; color: var(--text-secondary); }
+.af-f.set span { color: var(--text-primary); font-weight: 600; }
+.af-f input, .af-sec input[type=number], .af-sec select { width: 100%; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 12px; }
+.af-sec { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; } .af-sec select { width: auto; }
+.af-sec .muted { font-size: 12px; }
+.st-tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin-bottom: 8px; padding-bottom: 6px; }
+.st-tabs button { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.st-tabs button:hover { color: var(--text-primary); } .st-tabs button.on { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+.dt td.rn, .dt th.rn { color: var(--text-muted); font-size: 12px; width: 34px; text-align: right; }
+.col-menu { position: absolute; top: 38px; left: 0; z-index: 40; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.3); padding: 10px 12px; width: 460px; }
+.col-menu .cm-sets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.col-menu .cm-sets button { border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.col-menu .cm-grp { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 4px; }
+.col-menu .cm-list { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px 10px; }
+.col-menu { max-height: 70vh; overflow: auto; }
+.col-menu label { font-size: 13px; display: flex; gap: 6px; align-items: center; cursor: pointer; white-space: nowrap; }
+#af-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.disc { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Bugün: sağda KAP akışı, kutular daha küçük ---------- */
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; align-items: start; }
+@media (max-width: 1350px) { .home-grid { grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (max-width: 1050px) { .home-grid { grid-template-columns: 1fr; } }
+.home-main { min-width: 0; }
+#view-home .strip { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; }
+#view-home .strip .it { padding: 8px 10px; } #view-home .strip .pr { font-size: 16px; }
+#view-home .two { gap: 10px; }
+#view-home .box .seg2 { padding: 8px 10px 6px; } #view-home .box .seg2 button { font-size: 13px; padding: 5px 9px; }
+#view-home .mv-row { min-height: 42px; padding: 7px 12px; font-size: 13px; } #view-home .mv-row .l2 { font-size: 13px; }
+#view-home .rep-row { padding: 6px 12px; } #view-home .rep-row .nums { font-size: 11px; } #view-home .rep-row .nums b { font-size: 12px; }
+#view-home .logo { width: 26px; height: 26px; font-size: 10px; }
+#view-home #hl-body { max-height: 330px !important; }
+#view-home .chg { min-width: 58px; font-size: 12px; padding: 2px 6px; }
+#view-home .box-foot { padding: 6px 12px; font-size: 11px; }
+.kap { position: sticky; top: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column;
+  height: calc(100vh - 110px); min-height: 400px; overflow: hidden; }
+.kap-hd { display: flex; align-items: center; gap: 8px; padding: 12px 12px 4px; font-size: 15px; }
+.kap-hd input { width: 130px; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 12px; }
+.kap-cats { display: flex; gap: 4px; flex-wrap: wrap; padding: 4px 12px 8px; }
+.kap-cats button { border: 1px solid var(--border); background: var(--surface-2); color: var(--text-secondary); font: inherit; font-size: 11px; padding: 3px 8px; border-radius: 999px; cursor: pointer; }
+.kap-cats button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.kap-cats button i { font-style: normal; opacity: .75; margin-left: 3px; }
+.kap-it .m .ct { border-radius: 4px; padding: 0 5px; font-weight: 600; color: #fff; }
+.kap-sub { padding: 0 12px 8px; font-size: 11px; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+.kap-list { flex: 1; overflow-y: auto; }
+.kap-it { display: block; padding: 9px 12px; border-bottom: 1px solid var(--border); cursor: pointer; text-decoration: none; color: inherit; }
+.kap-it:hover { background: var(--surface-2); }
+.kap-it .m { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--text-muted); }
+.kap-it .m .cd { color: var(--accent); font-weight: 700; font-size: 12px; }
+.kap-it .m .tg { border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.kap-it .m .tm { margin-left: auto; font-variant-numeric: tabular-nums; }
+.kap-it .t { font-size: 13px; font-weight: 600; margin-top: 2px; }
+.kap-it .s { font-size: 12px; color: var(--text-secondary); margin-top: 1px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kap-it.new { animation: kapIn .8s ease-out; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+@keyframes kapIn { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><div class="brand-mark">B</div>BIST Analiz</div>
-  <nav>
-    <button data-view="company" class="active">Şirket</button>
-    <button onclick="openChart()">Grafik ↗</button>
-    <button data-view="screener">Hisse tarayıcı</button>
-    <button onclick="window.open('/at', '_blank')">📡 AlphaTrend tarama ↗</button>
-  </nav>
+<div class="app" id="app">
+<aside class="side">
+  <div class="brand"><span style="display:flex;gap:8px;align-items:center"><div class="brand-mark">B</div>BIST Analiz</span>
+</div>
   <div class="search">
-    <input id="search" placeholder="Şirket ara (kod veya ad)…" autocomplete="off">
+    <input id="search" placeholder="Ara" autocomplete="off">
     <div class="suggest" id="suggest"></div>
   </div>
-  <div class="spacer"></div>
-  <div class="sync-box">
-    <span id="sync-text"></span>
-    <div class="progress hidden" id="sync-bar"><i></i></div>
-    <button class="btn" id="sync-btn">Verileri güncelle</button>
+  <nav class="nav" id="nav">
+    <a data-view="home"><span class="ic">▦</span>Bugün</a>
+    <a data-view="stocks"><span class="ic">≋</span>Hisseler</a>
+    <a data-group="idx"><span class="ic">☰</span>Endeksler<span class="chev">▾</span></a>
+    <div class="subnav" data-sub="idx">
+      <a data-view="indices">BIST endeksleri</a>
+      <a data-view="world">Dünya endeksleri</a>
+    </div>
+    <a data-view="fx"><span class="ic">₺</span>Döviz ve emtia</a>
+    <a data-view="crypto"><span class="ic">₿</span>Kripto varlıklar</a>
+    <a data-group="sec"><span class="ic">◔</span>Sektörler<span class="chev">▾</span></a>
+    <div class="subnav" data-sub="sec">
+      <a data-view="sectors">Sektör performansı</a>
+      <div id="sec-sub" style="display:flex;flex-direction:column;gap:1px"></div>
+    </div>
+    <a data-group="ana"><span class="ic">◎</span>Analizler<span class="chev">▾</span></a>
+    <div class="subnav" data-sub="ana">
+      <a data-view="screener">Hisse tarayıcı (temel puan)</a>
+      <a data-view="company">Şirket analizi ve DCF</a>
+      <a data-view="reports">Son bilançolar</a>
+    </div>
+    <hr>
+    <a onclick="openChart()"><span class="ic">▤</span>Trade ekranı <span class="ext">↗</span></a>
+    <a onclick="window.open('/at', '_blank')"><span class="ic">⌁</span>Sinyal tarama <span class="ext">↗</span></a>
+  </nav>
+  <div class="side-panels">
+  <div class="panel fav" id="fav">
+    <div class="panel-hd">Favoriler<span class="spacer"></span><button class="icon-btn" id="fav-edit" title="Düzenle">✎</button></div>
+    <div class="fav-add"><input id="fav-input" placeholder="Hisse kodu ekle (ör. THYAO)" list="fav-dl"><datalist id="fav-dl"></datalist><button class="btn" id="fav-ok">Ekle</button></div>
+    <div class="fav-head"><span>Sembol</span><span>Fiyat</span><span style="text-align:center">Değişim</span></div>
+    <div class="fav-list" id="fav-list"></div>
   </div>
-  <button class="btn" id="theme-btn" title="Tema">◐</button>
-</header>
+  <div class="panel flow">
+    <div class="panel-hd">Akış<span class="spacer"></span>
+      <div class="seg2 sm" id="flow-tabs"><button data-t="sig" class="on">Sinyaller</button><button data-t="rep">Bilançolar</button><button data-t="move">Sert hareket</button></div></div>
+    <div class="flow-list" id="flow-list"></div>
+  </div>
+  </div>
+  <div class="side-foot">
+    <div class="sync-box"><span id="sync-text"></span><div class="progress hidden" id="sync-bar"><i></i></div></div>
+    <div class="row"><button class="btn" id="sync-btn">Verileri güncelle</button><button class="btn" id="theme-btn" title="Tema" style="flex:0 0 40px">◐</button></div>
+  </div>
+</aside>
 
+<div class="center">
+  <div class="topbar">
+    <span><b id="tb-title">Bugün</b></span>
+    <span class="muted" id="tb-date"></span>
+    <span class="muted num" id="tb-clock"></span>
+    <span class="dot" id="tb-dot" title=""></span>
+    <span class="spacer"></span>
+    <span class="muted" id="tb-src" style="font-size:12px"></span>
+  </div>
 <main>
-  <section id="view-company">
+  <section id="view-home">
+   <div class="home-grid">
+   <div class="home-main">
+    <div class="strip" id="strip"></div>
+    <div class="sec-hd"><h2>Kartlar</h2><button class="linkbtn" id="card-add">＋ Ekle</button><span class="spacer"></span></div>
+    <div class="cards" id="cards"></div>
+    <div class="two">
+      <div class="box">
+        <div class="seg2" id="hl-tabs"><button data-t="rep" class="on">Son bilançolar</button><button data-t="vol">Hacim liderleri</button><button data-t="breadth">Piyasa genişliği</button></div>
+        <div id="hl-body" style="flex:1;overflow:auto;max-height:430px"></div>
+      </div>
+      <div class="box">
+        <div class="seg2" id="hr-tabs"><button data-t="sec" class="on">En sektörler</button><button data-t="stk">En hisseler</button><button data-t="cap">Büyük şirketler</button></div>
+        <div id="hr-body" style="flex:1"></div>
+        <div class="box-foot">ⓘ <span id="hr-note">Sektör değişimi, sektördeki hisselerin günlük değişiminin aritmetik ortalamasıdır.</span></div>
+      </div>
+    </div>
+   </div>
+   <aside class="kap" id="kap">
+     <div class="kap-hd"><b>KAP akışı</b><span class="dot on" id="kap-dot" title="Canlı: dakikada bir yenilenir"></span><span class="spacer"></span>
+       <input id="kap-q" placeholder="Kod / başlık süz…"><button class="icon-btn" id="kap-pause" title="Akışı durdur / devam et">⏸</button></div>
+     <div class="kap-cats" id="kap-cats"></div>
+     <div class="kap-sub" id="kap-sub">Yükleniyor…</div>
+     <div class="kap-list" id="kap-list"></div>
+   </aside>
+   </div>
+  </section>
+
+  <section id="view-stocks" class="hidden">
+    <div class="pg-title"><h1 id="st-title">Hisseler</h1><span class="muted" id="st-sub"></span></div>
+    <div class="list-card">
+      <div class="filters">
+        <select id="st-sector"><option value="">Tüm sektörler</option></select>
+        <input id="st-text" placeholder="Filtrele (kod veya ad)…">
+        <div class="seg2 sm" id="st-quick"><button data-q="" class="on">Tümü</button><button data-q="up">Yükselenler</button><button data-q="down">Düşenler</button><button data-q="fav">Favoriler</button></div>
+        <button class="btn" id="af-btn">⚙ Gelişmiş filtre</button>
+        <div class="ind-wrap"><button class="btn" id="col-btn">☰ Sütunlar</button><div class="col-menu hidden" id="col-menu"></div></div>
+        <span class="spacer"></span><span id="st-count" class="badge"></span>
+      </div>
+      <div class="st-tabs" id="st-tabs"></div>
+      <div class="af hidden" id="af">
+        <div class="af-presets" id="af-presets"></div>
+        <div class="af-grid" id="af-grid"></div>
+        <div class="af-sec">
+          <label class="chk"><input type="checkbox" id="af-cheap"> <b>Sektörüne göre ucuz</b></label>
+          <select id="af-cheap-k"><option value="avg">F/K, PD/DD ve FD/FAVÖK ortalaması</option><option value="all">Üçü de sektör medyanının altında</option>
+            <option value="fk">F/K</option><option value="pd_dd">PD/DD</option><option value="fd_favok">FD/FAVÖK</option></select>
+          <span>en az</span><input type="number" id="af-cheap-min" value="20" min="0" max="95" step="5" style="width:64px"><span>% iskontolu</span>
+          <span class="muted">· sektör medyanı: aynı sektördeki pozitif değerlerin ortancası (en az 3 şirket)</span>
+        </div>
+        <div class="af-sec">
+          <label class="chk"><input type="checkbox" id="af-profit"> Kârlı (son 4 çeyrek net kâr &gt; 0)</label>
+          <label class="chk"><input type="checkbox" id="af-netcash"> Net nakit (net borç &lt; 0)</label>
+          <label class="chk"><input type="checkbox" id="af-growth"> Satış ve net kâr büyüyor</label>
+          <span class="spacer"></span><span class="muted" id="af-note"></span><button class="btn" id="af-clear">Filtreleri temizle</button>
+        </div>
+      </div>
+      <div class="scroll"><table class="dt" id="st-table"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="view-assets" class="hidden">
+    <div class="pg-title"><h1 id="as-title"></h1><span class="muted" id="as-sub"></span></div>
+    <div class="list-card"><div class="scroll"><table class="dt" id="as-table"><thead></thead><tbody></tbody></table></div></div>
+  </section>
+
+  <section id="view-sectors" class="hidden">
+    <div class="pg-title"><h1>Sektörler</h1><span class="muted">Değişimler sektördeki hisselerin aritmetik ortalamasıdır · satıra tıklayınca sektörün hisseleri açılır</span></div>
+    <div class="list-card"><div class="scroll"><table class="dt" id="sec-table"><thead></thead><tbody></tbody></table></div></div>
+  </section>
+
+  <section id="view-reports" class="hidden">
+    <div class="pg-title"><h1>Son bilançolar</h1><span class="muted">Son açıklanan dönem · yıllık değişim aynı çeyreğin geçen yılına göre</span></div>
+    <div class="list-card"><div class="scroll"><table class="dt" id="rep-table"><thead></thead><tbody></tbody></table></div></div>
+  </section>
+
+  <section id="view-company" class="hidden">
     <div id="company-empty" class="empty hidden">
       <h2>Henüz şirket verisi yok</h2>
       <p>Sağ üstteki <b>Verileri güncelle</b> düğmesiyle tüm BIST şirketlerinin tablolarını çekin.</p>
     </div>
-    <div id="company" class="hidden">
-      <div class="title-row">
-        <h1 id="c-ticker" class="link" title="Grafiği yeni sekmede aç" onclick="openChart(current.ticker)"></h1><span class="name link" id="c-name" title="Grafiği yeni sekmede aç" onclick="openChart(current.ticker)"></span><span class="badge" id="c-sector"></span>
-        <span class="meta" id="c-meta"></span>
-      </div>
-      <div class="tiles" id="tiles"></div>
-      <div class="card" style="margin-bottom:16px">
-        <div class="px-head">
-          <div>
-            <h2>Fiyat grafiği <button class="btn" style="font-size:12px;padding:3px 8px;margin-left:6px" onclick="openChart(current.ticker)">Gelişmiş grafikte aç ↗</button></h2>
-            <div class="px-sum" id="px-sum"><span class="sub">Fiyatlar yükleniyor…</span></div>
+    <div id="company" class="hidden co">
+      <nav class="co-nav" id="co-nav">
+        <a data-go="co-top" class="on">Özet rapor</a>
+        <a class="fin-only" data-go="co-fin">Özet finansallar</a>
+        <a class="fin-only" data-go="co-qc">Çeyreklik grafikler</a>
+        <div class="co-grp fin-only">Finansal tablolar</div>
+        <a data-go="co-tables" data-tab="bs" class="sub fin-only">Bilanço</a>
+        <a data-go="co-tables" data-tab="is" class="sub fin-only">Gelir tablosu</a>
+        <a data-go="co-tables" data-tab="cf" class="sub fin-only">Nakit akım tablosu</a>
+        <div class="co-grp fin-only">Oran analizi</div>
+        <a data-go="co-mult" class="sub fin-only">Piyasa çarpanları</a>
+        <a data-go="co-ratios" class="sub fin-only">Rasyolar</a>
+        <a data-go="co-margin" class="sub fin-only">Marjlar ve nakit</a>
+        <a class="fin-only" data-go="co-dcf">DCF değerleme</a>
+        <a data-chart="1">Gelişmiş grafik ↗</a>
+      </nav>
+      <div class="co-main">
+        <div class="co-hd" id="co-top">
+          <span id="c-logo"></span>
+          <div class="co-id">
+            <div><h1 id="c-ticker" class="link" title="Grafiği yeni sekmede aç" onclick="openChart(current.ticker)"></h1>
+              <button class="score-star hidden" id="c-score" title="Temel analiz puanı (100 üzerinden) · ayrıntı için tıklayın"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></svg><b id="c-score-v"></b></button>
+              <button class="star" id="c-star" title="Favorilere ekle/çıkar">☆</button><span class="badge" id="c-sector"></span></div>
+            <div class="co-name"><span id="c-name"></span> · <span class="muted" id="c-meta"></span></div>
           </div>
-          <div class="px-ctrl">
-            <div class="seg" id="px-range">
-              <button data-r="1M">1A</button><button data-r="3M">3A</button><button data-r="6M">6A</button>
-              <button data-r="YTD">YB</button><button data-r="1Y" class="on">1Y</button><button data-r="3Y">3Y</button><button data-r="5Y">5Y</button>
-            </div>
+          <span class="spacer"></span>
+          <div class="co-px">
+            <div><b class="num" id="c-price">—</b> <span class="chg flat" id="c-chg">—</span></div>
+            <div class="muted" id="c-time"></div>
+          </div>
+        </div>
+
+        <div class="card co-chart">
+          <div class="co-stats" id="co-stats"></div>
+          <div class="co-tabs" id="co-tabs"></div>
+          <div class="px-ctrl co-dctl" id="co-dctl">
             <div class="seg" id="px-unit">
               <button data-u="close" class="on">TL</button><button data-u="usd_close">$</button><button data-u="index_rel">BIST 100'e göre</button>
             </div>
             <label class="chk"><input type="checkbox" id="px-ma50" checked> 50 gün ort.</label>
             <label class="chk"><input type="checkbox" id="px-ma200" checked> 200 gün ort.</label>
+            <span class="px-sum" id="px-sum"></span>
           </div>
+          <div id="px-warn"></div>
+          <div id="ch-price"></div>
+          <div id="ch-vol"></div>
         </div>
-        <div id="px-warn"></div>
-        <div id="ch-price"></div>
-        <div id="ch-vol"></div>
-      </div>
-      <div class="grid">
-        <div class="card"><h2>Çeyreklik satış ve net kâr</h2><div class="sub">TL, çeyreklik</div><div id="ch-rev"></div></div>
-        <div class="card"><h2>Marjlar</h2><div class="sub">Çeyreklik, satışa oran</div><div id="ch-margin"></div></div>
-        <div class="card"><h2>Serbest nakit akışı</h2><div class="sub">İşletme nakit akışı − yatırım harcaması, çeyreklik</div><div id="ch-fcf"></div></div>
-        <div class="card"><h2>Rasyolar</h2><div class="sub" id="ratio-sub">Son 4 çeyrek (TTM)</div><div id="ratios"></div></div>
-        <div class="card wide">
+
+        <div class="co-nofin hidden" id="co-nofin"></div>
+        <div class="card fin-only" id="co-fin">
+          <div class="co-sec-hd"><h2>Özet finansallar</h2><span class="spacer"></span>
+            <div class="seg" id="fin-mode"><button data-m="q" class="on">Çeyrek</button><button data-m="ttm">Son 4 çeyrek</button></div></div>
+          <div class="co-two" id="fin-tables"></div>
+        </div>
+
+        <div class="co-sec-hd fin-only" id="co-qc"><h2>Çeyreklik grafikler</h2><span class="spacer"></span>
+          <div class="seg" id="qc-mode"><button data-m="q" class="on">Çeyreklik</button><button data-m="ttm">Yıllıklandırılmış</button></div>
+          <div class="seg" id="qc-n"><button data-n="5">5 çeyrek</button><button data-n="8">8 çeyrek</button><button data-n="12" class="on">12 çeyrek</button></div></div>
+        <div class="co-three fin-only">
+          <div class="card"><h2><span class="qc-t">Çeyreklik</span> satışlar</h2><div id="qc-rev"></div></div>
+          <div class="card"><h2><span class="qc-t">Çeyreklik</span> FAVÖK</h2><div id="qc-ebitda"></div></div>
+          <div class="card"><h2><span class="qc-t">Çeyreklik</span> net kâr</h2><div id="qc-ni"></div></div>
+        </div>
+
+        <div class="card fin-only" id="co-tables">
+          <div class="co-sec-hd"><h2>Finansal tablolar</h2><span class="spacer"></span>
+            <div class="seg" id="ft-tab"><button data-t="bs" class="on">Bilanço</button><button data-t="is">Gelir tablosu</button><button data-t="cf">Nakit akım</button></div></div>
+          <div class="sub">Milyon TL · gelir ve nakit akım kalemleri çeyreklik (dönemsel), bilanço dönem sonu</div>
+          <div class="co-scroll" id="ft-body"></div>
+        </div>
+
+        <div class="tiles fin-only" id="co-mult" style="margin-top:16px"><div id="tiles" style="display:contents"></div></div>
+        <div class="grid fin-only">
+          <div class="card" id="co-ratios"><h2>Rasyolar</h2><div class="sub" id="ratio-sub">Son 4 çeyrek (TTM)</div><div id="ratios"></div></div>
+          <div class="card" id="co-margin"><h2>Marjlar</h2><div class="sub">Çeyreklik, satışa oran</div><div id="ch-margin"></div>
+            <h2 style="margin-top:14px">Serbest nakit akışı</h2><div class="sub">İşletme nakit akışı − yatırım harcaması, çeyreklik</div><div id="ch-fcf"></div></div>
+        <div class="card wide" id="co-dcf">
           <h2>DCF değerleme</h2><div class="sub">Firmaya serbest nakit akışı (FCFF), TL nominal. Varsayımları kaydırarak değiştirin.</div>
           <div class="dcf">
             <div id="sliders"></div>
@@ -262,6 +663,7 @@ body.chart-mode footer { display: none; }
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   </section>
@@ -280,9 +682,12 @@ body.chart-mode footer { display: none; }
     </div>
   </section>
 </main>
+<footer>Kişisel analiz aracıdır; yatırım tavsiyesi değildir. Veri: İş Yatırım ve Yahoo Finance (resmi olmayan), ~15 dk gecikmeli olabilir.</footer>
+</div>
+
+</div>
 <dialog id="score-dlg"><div class="hd"><b id="sc-title"></b><span class="spacer" style="flex:1"></span>
   <button class="btn" id="sc-chart">Grafik</button><button class="btn" id="sc-close">Kapat</button></div><div class="bd" id="sc-body"></div></dialog>
-<footer>Kişisel analiz aracıdır; yatırım tavsiyesi değildir. Veri: İş Yatırım (resmi olmayan), gecikmeli olabilir.</footer>
 <div class="tooltip" id="tip"></div>
 
 <script>
@@ -333,6 +738,7 @@ function barChart(el, cats, series, fmt = fmtTL) {
   const W = el.clientWidth || 560, H = 230, m = {l: 52, r: 8, t: 8, b: 26};
   const all = series.flatMap(s => s.values).filter(v => v != null);
   const ticks = niceTicks(Math.min(0, ...all), Math.max(0, ...all));
+  m.l = Math.max(52, 10 + 6.5 * Math.max(...ticks.map(t => String(fmt(t)).length)));  // uzun eksen yazısı kesilmesin
   const y0 = ticks[0], y1 = ticks.at(-1);
   const y = v => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
   const band = (W - m.l - m.r) / cats.length, gap = 2;
@@ -428,24 +834,77 @@ search.addEventListener('blur', () => setTimeout(() => suggest.style.display = '
 function openChart(t) { window.open('/chart' + (t ? '?s=' + encodeURIComponent(t) : ''), '_blank'); }
 
 // ---------- görünümler ----------
-document.querySelectorAll('nav button[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-let activeView = 'company';
-function setView(v, internal = false) {
+const VIEW_TITLES = {home: 'Bugün', stocks: 'Hisseler', indices: 'BIST endeksleri', world: 'Dünya endeksleri', fx: 'Döviz ve emtia',
+  crypto: 'Kripto varlıklar', sectors: 'Sektörler', screener: 'Hisse tarayıcı', company: 'Şirket analizi', reports: 'Son bilançolar'};
+const ASSET_VIEWS = ['indices', 'world', 'fx', 'crypto'];
+let activeView = null;
+function setView(v, push = true) {
   activeView = v;
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
-  $('#view-company').classList.toggle('hidden', v !== 'company');
-  $('#view-screener').classList.toggle('hidden', v !== 'screener');
+  const sec = ASSET_VIEWS.includes(v) ? 'assets' : v;
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'view-' + sec));
+  document.querySelectorAll('#nav a[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === v && !(v === 'stocks' && stSector)));
+  document.querySelectorAll('#sec-sub a').forEach(a => a.classList.toggle('active', v === 'stocks' && a.dataset.sec === stSector));
+  const sub = document.querySelector(`#nav a.active, #sec-sub a.active`)?.closest('.subnav');
+  if (sub) { sub.classList.add('open'); document.querySelector(`#nav a[data-group="${sub.dataset.sub}"]`).classList.add('open'); }
+  $('#tb-title').textContent = v === 'stocks' && stSector ? stSector : VIEW_TITLES[v] || '';
+  if (push && v !== 'company') history.pushState(null, '', '#/' + v + (v === 'stocks' && stSector ? '/' + encodeURIComponent(stSector) : ''));
+  $('main').scrollTop = 0;
   if (v === 'screener') loadScreener();
+  if (v === 'home') renderHome();
+  if (v === 'stocks') renderStocks();
+  if (v === 'sectors') renderSectors();
+  if (v === 'reports') renderReports();
+  if (ASSET_VIEWS.includes(v)) loadAssets(v);
+  if (v === 'company' && !current && !openCompany.busy && !openCompany.tok) {  // hiç hisse istenmediyse en büyük şirketi aç; yüklenmekte olanı ezme
+    const withData = companies.filter(c => c.has_data);
+    if (withData.length) openCompany(withData.reduce((a, b) => ((b.market_cap_mn || 0) > (a.market_cap_mn || 0) ? b : a)).ticker);
+    else $('#company-empty').classList.remove('hidden');
+  }
+}
+$('#nav').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return;
+  if (a.dataset.group) { a.classList.toggle('open'); document.querySelector(`.subnav[data-sub="${a.dataset.group}"]`).classList.toggle('open'); return; }
+  if (a.dataset.sec != null) { stSector = a.dataset.sec; $('#st-sector').value = stSector; setView('stocks'); return; }
+  if (a.dataset.view) { if (a.dataset.view === 'stocks') { stSector = ''; $('#st-sector').value = ''; } setView(a.dataset.view); }
+});
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('/')) {
+    const [, v, s] = h.split('/');
+    if (v === 'stocks') { stSector = s || ''; $('#st-sector').value = stSector; }
+    setView(VIEW_TITLES[v] ? v : 'home', false);
+  } else if (h) {
+    if (!current || current.ticker !== h.toUpperCase()) openCompany(h.toUpperCase(), false, false); else setView('company', false);
+  } else setView('home', false);
 }
 
 // ---------- şirket ----------
-async function openCompany(t, force = false) {
+async function openCompany(t, force = false, push = true) {
   search.value = ''; suggest.style.display = 'none'; search.blur();
-  setView('company');
-  location.hash = t;
-  try { current = await api('/api/company/' + t); } catch (e) { alert(e.message); return; }
+  openCompany.busy = true;  // setView boş sayfada en büyük şirketi (ASELS) açmasın
+  try { setView('company', false); } finally { openCompany.busy = false; }
+  if (push) history.pushState(null, '', '#' + t);
+  $('#tb-title').textContent = t;
+  const tok = openCompany.tok = (openCompany.tok || 0) + 1;
+  $('#company').classList.add('loading');
+  let d = null, err = null;
+  for (let k = 0; k < 3 && !d; k++) {  // sunucu yeniden başlarken "Failed to fetch": kısa bekleyip tekrar dene
+    try { d = await api('/api/company/' + t); }
+    catch (e) { err = e; if (!(e instanceof TypeError)) break; await new Promise(r => setTimeout(r, 1500)); }
+  }
+  if (tok !== openCompany.tok) return;  // bu sırada başka hisse açıldı
+  $('#company').classList.remove('loading');
+  if (!d) {
+    $('#company').classList.add('hidden'); $('#company-empty').classList.remove('hidden');
+    $('#company-empty').innerHTML = `<h2>${esc(t)} açılamadı</h2><p>${err instanceof TypeError ? 'Programa bağlanılamadı. Program kapalı ya da yeniden başlıyor olabilir; birkaç saniye sonra sayfayı yenileyin.' : esc(err?.message || '')}</p>`;
+    current = null; return;
+  }
+  current = d;
+  coTab = 'day'; coToday = null; coHourly = null;
+  loadCoScore(t);
   renderCompany();
   loadPrices(current.ticker);
+  loadToday(current.ticker);
 }
 
 function tile(k, v, s = '', meter = null) {
@@ -456,23 +915,28 @@ function tile(k, v, s = '', meter = null) {
 function renderCompany() {
   const c = current, m = c.multiples || {}, r = c.ratios;
   $('#company-empty').classList.add('hidden'); $('#company').classList.remove('hidden');
+  $('#c-logo').innerHTML = logo(c.ticker);
   $('#c-ticker').textContent = c.ticker; $('#c-name').textContent = c.name; $('#c-sector').textContent = c.sector || '—';
-  $('#c-meta').textContent = `Son dönem: ${c.ttm_period.replace('-TTM', '')}` + (c.updated ? ` · Güncelleme: ${c.updated.replace('T', ' ')}` : '');
+  $('#company').classList.toggle('no-fin', !!c.no_fin);
+  $('#co-nofin').classList.toggle('hidden', !c.no_fin);
+  $('#co-nofin').innerHTML = c.no_fin ? `<b>${esc(c.ticker)}</b> için finansal tablo verisi yok (bankalar, sigorta ve aracı kurumların tablo yapısı farklı olduğu için bu programda bulunmuyor). Fiyat ve grafik gösteriliyor.` : '';
+  $('#c-meta').textContent = c.ttm_period ? `Son dönem ${c.ttm_period.replace('-TTM', '').replace('Q', '/Ç')}` + (c.updated ? ` · güncelleme ${c.updated.slice(0, 10).split('-').reverse().join('.')}` : '') : 'Finansal tablo yok';
+  const fav = favs().includes(c.ticker);
+  $('#c-star').textContent = fav ? '★' : '☆'; $('#c-star').classList.toggle('on', fav);
+  renderHead();
+  if (c.no_fin) { renderCoChart(); return; }
   $('#tiles').innerHTML =
-    tile('Fiyat', c.price ? fmtNum(c.price) + ' ₺' : '—') +
     tile('Piyasa değeri', fmtTL(m.piyasa_degeri), 'TL') +
+    tile('Firma değeri', fmtTL(m.firma_degeri), 'TL') +
     tile('F/K', fmtNum(m.fk, 1), 'Fiyat / kazanç') +
     tile('PD/DD', fmtNum(m.pd_dd, 2), 'Piyasa / defter değeri') +
     tile('FD/FAVÖK', fmtNum(m.fd_favok, 1), 'Firma değeri / FAVÖK') +
+    tile('FD/Satış', fmtNum(m.fd_satis, 2), 'Firma değeri / satış') +
     tile('ROE', fmtPct(r.roe), 'Özkaynak kârlılığı') +
     tile('Net borç/FAVÖK', fmtNum(r.net_borc_favok, 1), r.net_borc_favok != null && r.net_borc_favok < 0 ? 'Net nakit' : 'Borçluluk') +
     tile('Piotroski', c.piotroski == null ? '—' : `${c.piotroski}/9`, 'Finansal güç skoru', c.piotroski == null ? null : c.piotroski / 9);
 
   const q = c.quarters.slice(-12), cats = q.map(p => p.period.replace(/^20/, '').replace('Q', 'Ç'));
-  barChart($('#ch-rev'), cats, [
-    {name: 'Satış', color: css('--series-1'), values: q.map(p => p.revenue)},
-    {name: 'Net kâr', color: css('--series-2'), values: q.map(p => p.net_income)},
-  ]);
   const div = (a, b) => b ? a / b : null;
   lineChart($('#ch-margin'), cats, [
     {name: 'Brüt marj', color: css('--series-1'), values: q.map(p => div(p.gross_profit, p.revenue))},
@@ -480,10 +944,198 @@ function renderCompany() {
     {name: 'Net marj', color: css('--series-3'), values: q.map(p => div(p.net_income, p.revenue))},
   ]);
   barChart($('#ch-fcf'), cats, [{name: 'Serbest nakit akışı', color: css('--series-1'), values: q.map(p => p.fcf)}]);
+  renderFin(); renderQC(); renderFT();
   renderRatios();
   renderSliders();
-  if (pxTicker === c.ticker && pxBars.length) renderPrice();  // tema/boyut değişince yeniden çiz
+  renderCoChart();
 }
+
+// ---------- başlık: temel analiz puanı (sarı yıldız) ----------
+async function loadCoScore(t) {
+  const b = $('#c-score'); b.classList.add('hidden');
+  let r; try { r = await api('/api/score/' + t); } catch { return; }
+  if (current?.ticker !== t || r?.score == null) return;
+  $('#c-score-v').textContent = Math.round(r.score);
+  b.title = `Temel analiz puanı: ${fmtNum(r.score, 1)} / 100 · ${r.grade || ''} · ayrıntı için tıklayın`;
+  b.classList.toggle('low', r.score < 50); b.classList.remove('hidden');
+}
+$('#c-score').addEventListener('click', () => current && openScore(current.ticker));
+
+// ---------- başlık: fiyat, değişim, gün içi özet ----------
+let coTab = 'day', coToday = null, coHourly = null, finMode = 'q', qcN = 12, qcMode = 'q', ftTab = 'bs';
+const hm = t => { const d = new Date(t * 1000); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+const dmy = t => { const d = new Date(t * 1000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+async function loadToday(t) {
+  try { const d = await api('/api/today/' + t); if (current?.ticker === t) { coToday = d; renderHead(); renderCoChart(); } }
+  catch (e) { if (current?.ticker === t) { coToday = {error: e.message}; renderHead(); renderCoChart(); } }
+}
+function renderHead() {
+  const c = current, d = coToday && !coToday.error ? coToday : null;
+  const last = pxBars.length && pxTicker === c.ticker ? pxBars.at(-1) : null, prevD = pxBars.length > 1 ? pxBars.at(-2) : null;
+  const price = d?.price ?? c.price, prev = d?.prev_close ?? prevD?.close;
+  const chg = price != null && prev ? price / prev - 1 : null;
+  $('#c-price').textContent = price != null ? '₺' + fmtNum(price) : '—';
+  const ce = $('#c-chg'); ce.className = 'chg ' + (chg == null ? 'flat' : chg > 0 ? 'up' : chg < 0 ? 'down' : 'flat');
+  ce.textContent = chg == null ? '—' : (chg >= 0 ? '+' : '−') + fmtPct(Math.abs(chg), 2);
+  $('#c-time').textContent = d?.time ? `${dmy(d.time)}, ${hm(d.time)} · ~15 dk gecikmeli` : last ? fmtDate(last.date) + ' kapanışı' : '';
+  const it = (k, v) => `<span>${k}: <b class="num">${v}</b></span>`;
+  $('#co-stats').innerHTML = d
+    ? it('Taban', fmtNum(d.floor)) + it('Tavan', fmtNum(d.ceiling)) + it('Yüksek', fmtNum(d.high)) + it('Düşük', fmtNum(d.low)) +
+      it('Hacim', d.volume_tl ? '₺' + fmtTL(d.volume_tl) : '—') + it('Önc. kap.', fmtNum(d.prev_close))
+    : (last ? it('Yüksek', fmtNum(last.high)) + it('Düşük', fmtNum(last.low)) + it('Hacim', '₺' + fmtTL(last.volume)) + it('Önc. kap.', fmtNum(prevD?.close)) : '') +
+      (coToday?.error ? `<span class="muted">Gün içi veri alınamadı</span>` : '');
+  renderTabs();
+}
+const CO_TABS = [['day', 'Gün içi'], ['1W', '1 Hafta'], ['1M', '1 Ay'], ['6M', '6 Ay'], ['YTD', String(new Date().getFullYear())], ['1Y', '1 Yıl'], ['5Y', '5 Yıl'], ['ALL', 'Tümü']];
+function tabRet(k) {
+  if (k === 'day') return coToday?.price && coToday?.prev_close ? coToday.price / coToday.prev_close - 1 : null;
+  if (!pxBars.length || pxTicker !== current.ticker) return null;
+  const i = rangeStart(pxBars, k), a = pxBars[Math.max(0, i - (k === 'ALL' ? 0 : 1))].close, b = coToday?.price ?? pxBars.at(-1).close;
+  return a ? b / a - 1 : null;
+}
+function renderTabs() {
+  $('#co-tabs').innerHTML = CO_TABS.map(([k, l]) => { const r = tabRet(k);
+    return `<button data-k="${k}" class="${k === coTab ? 'on' : ''}">${l}<small class="${r == null ? '' : r >= 0 ? 'up' : 'down'}">${r == null ? '—' : (r >= 0 ? '+' : '−') + fmtPct(Math.abs(r), 2)}</small></button>`; }).join('');
+}
+$('#co-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; coTab = b.dataset.k; renderTabs(); renderCoChart(); });
+$('#c-star').addEventListener('click', () => { toggleFav(current.ticker); const on = favs().includes(current.ticker);
+  $('#c-star').textContent = on ? '★' : '☆'; $('#c-star').classList.toggle('on', on); });
+
+async function renderCoChart() {
+  const intra = coTab === 'day' || coTab === '1W';
+  $('#co-dctl').classList.toggle('hidden', intra);
+  if (!intra) { pxRange = coTab; if (pxBars.length && pxTicker === current.ticker) renderPrice(); return; }
+  $('#px-warn').innerHTML = '';
+  if (coTab === 'day') {
+    if (!coToday) { $('#ch-price').innerHTML = '<div class="sub" style="padding:40px">Gün içi veri yükleniyor…</div>'; $('#ch-vol').innerHTML = ''; return; }
+    if (coToday.error || !coToday.bars?.length) { $('#ch-price').innerHTML = `<div class="sub" style="padding:40px">Gün içi veri yok${coToday.error ? ': ' + esc(coToday.error) : ''}</div>`; $('#ch-vol').innerHTML = ''; return; }
+    return candleChart(coToday.bars, hm, coToday.prev_close);
+  }
+  if (!coHourly || coHourly.ticker !== current.ticker) {
+    $('#ch-price').innerHTML = '<div class="sub" style="padding:40px">Saatlik veri yükleniyor…</div>'; $('#ch-vol').innerHTML = '';
+    const t = current.ticker;
+    try { coHourly = await api('/api/intraday/' + t); } catch (e) { $('#ch-price').innerHTML = `<div class="sub" style="padding:40px">${esc(e.message)}</div>`; return; }
+    if (current.ticker !== t || coTab !== '1W') return;
+  }
+  const days = [...new Set(coHourly.bars.map(b => Math.floor(b.t / 86400)))].slice(-5);
+  const bars = coHourly.bars.filter(b => Math.floor(b.t / 86400) >= days[0]);
+  candleChart(bars, t => { const d = new Date(t * 1000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${hm(t)}`; });
+}
+
+// mum grafik (gün içi / saatlik), altında hacim
+function candleChart(bars, lab, prevClose = null) {
+  const elP = $('#ch-price'), elV = $('#ch-vol');
+  const W = elP.clientWidth || 900, H = 300, HV = 70, m = {l: 12, r: 56, t: 10, b: 6}, n = bars.length;
+  const lo = Math.min(...bars.map(b => b.l), prevClose ?? Infinity), hi = Math.max(...bars.map(b => b.h), prevClose ?? -Infinity);
+  const ticks = niceTicks(lo, hi, 5), y0 = ticks[0], y1 = ticks.at(-1);
+  const band = (W - m.l - m.r) / n, bw = Math.max(1, Math.min(10, band * 0.7));
+  const x = i => m.l + band * i + band / 2, y = v => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
+  const up = '#16c784', dn = '#ea3943';
+  let svg = `<svg width="${W}" height="${H}" role="img" aria-label="Mum grafik">`;
+  ticks.forEach(t => svg += `<line class="grid-line" x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}"/><text x="${W - m.r + 6}" y="${y(t) + 4}">${fmtNum(t)}</text>`);
+  if (prevClose) svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(prevClose)}" y2="${y(prevClose)}" stroke="var(--text-muted)" stroke-dasharray="3 3"/>`;
+  bars.forEach((b, i) => { const c = b.c >= b.o ? up : dn, t = y(Math.max(b.o, b.c)), h = Math.max(1, y(Math.min(b.o, b.c)) - t);
+    svg += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${c}"/><rect x="${x(i) - bw / 2}" y="${t}" width="${bw}" height="${h}" fill="${c}"/>`; });
+  const lastC = bars.at(-1).c;
+  svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(lastC)}" y2="${y(lastC)}" stroke="${lastC >= (prevClose ?? bars[0].o) ? up : dn}" stroke-width=".8" stroke-dasharray="1 3"/>
+    <rect x="${W - m.r + 2}" y="${y(lastC) - 9}" width="${m.r - 4}" height="18" rx="3" fill="${lastC >= (prevClose ?? bars[0].o) ? up : dn}"/><text x="${W - m.r + 6}" y="${y(lastC) + 4}" fill="#fff" style="fill:#fff;font-weight:600">${fmtNum(lastC)}</text>
+    <line class="xh zero-line hidden" y1="${m.t}" y2="${H - m.b}"/><rect class="hit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg>`;
+  elP.innerHTML = svg;
+  const vmax = Math.max(...bars.map(b => b.v || 0)) || 1, yv = v => 4 + (HV - 24) * (1 - v / vmax);
+  let sv = `<svg width="${W}" height="${HV}" role="img" aria-label="Hacim">`;
+  bars.forEach((b, i) => { const h = HV - 20 - yv(b.v || 0); if (h > 0) sv += `<rect x="${x(i) - bw / 2}" y="${yv(b.v || 0)}" width="${bw}" height="${h}" fill="${b.c >= b.o ? up : dn}" opacity=".45"/>`; });
+  const step = Math.max(1, Math.ceil(n / 8));
+  for (let i = 0; i < n; i += step) sv += `<text x="${x(i)}" y="${HV - 4}" text-anchor="middle">${lab(bars[i].t)}</text>`;
+  sv += `<line class="xh zero-line hidden" y1="4" y2="${HV - 20}"/><rect class="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${HV - 18}" fill="transparent"/></svg>`;
+  elV.innerHTML = sv;
+  const move = e => {
+    const bx = e.currentTarget.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - bx.left) / bx.width * n))), b = bars[i];
+    [elP, elV].forEach(el => { const l = el.querySelector('.xh'); l.setAttribute('x1', x(i)); l.setAttribute('x2', x(i)); l.classList.remove('hidden'); });
+    showTip(e, lab(b.t), [{name: 'Açılış', value: fmtNum(b.o)}, {name: 'Yüksek', value: fmtNum(b.h)}, {name: 'Düşük', value: fmtNum(b.l)},
+      {name: 'Kapanış', value: fmtNum(b.c)}, {name: 'Hacim', value: fmtTL(b.v) + ' lot'}]);
+  };
+  const leave = () => { hideTip(); [elP, elV].forEach(el => el.querySelector('.xh').classList.add('hidden')); };
+  [elP, elV].forEach(el => { const h = el.querySelector('.hit'); h.addEventListener('mousemove', move); h.addEventListener('mouseleave', leave); });
+}
+
+// ---------- özet finansallar ----------
+const mn = v => v == null ? '—' : nf(0).format(v / 1e6);
+const per = p => p.replace('Q', '/').replace(/\/(\d)$/, (_, q) => '/' + q * 3);
+function chgCell(a, b) {
+  if (a == null || b == null || !b || (a < 0) !== (b < 0)) return '<td class="pc muted">N/A</td>';
+  const r = b < 0 ? (b - a) / b : a / b - 1;  // ikisi de negatifse zararın küçülmesi iyileşme sayılır
+  return `<td class="pc ${r >= 0 ? 'up' : 'down'}">%${r >= 0 ? '' : '-'}${nf(0).format(Math.abs(r * 100))}</td>`;
+}
+function sumLast(qs, i, k) { const w = qs.slice(Math.max(0, i - 3), i + 1); return w.length === 4 ? w.reduce((s, p) => s + (p[k] || 0), 0) : null; }
+function renderFin() {
+  const qs = current.quarters, i = qs.length - 1; if (i < 0) { $('#fin-tables').innerHTML = ''; return; }
+  const cur = qs[i], yi = qs.findIndex(p => p.period === (+cur.period.slice(0, 4) - 1) + cur.period.slice(4)), pq = qs[i - 1];
+  const flow = (k, j) => j < 0 || j == null ? null : finMode === 'ttm' ? sumLast(qs, j, k) : qs[j][k];
+  const IS = [['Satışlar', 'revenue'], ['Brüt kâr', 'gross_profit'], ['Esas faaliyet kârı', 'ebit'], ['FAVÖK', 'ebitda'],
+              ['Net parasal pozisyon kazancı (kaybı)', 'monetary_gain_loss'], ['Net dönem kârı', 'net_income']];
+  const BS = [['Dönen varlıklar', p => p.current_assets], ['Duran varlıklar', p => p.total_assets - p.current_assets], ['Toplam varlıklar', p => p.total_assets],
+              ['Finansal borçlar', p => p.total_debt], ['Net borç', p => p.net_debt], ['Özkaynaklar', p => p.equity]];
+  // bilanço dönem sonu bakiyesidir: çeyrek modunda önceki çeyrekle, son 4 çeyrek modunda bir yıl önceyle karşılaştırılır
+  const bq = finMode === 'ttm' ? (yi >= 0 ? qs[yi] : null) : pq;
+  const head = (t, a, b, note) => `<thead><tr><th>${t}<small>Milyon TL${note ? ' · ' + note : ''}</small></th><th>${a}</th><th>${b}</th><th class="pc">%</th></tr></thead>`;
+  const isT = `<table class="ft">${head('Özet gelir tablosu', per(cur.period), yi >= 0 ? per(qs[yi].period) : '—', finMode === 'ttm' ? 'son 4 çeyrek toplamı' : 'çeyreklik')}<tbody>${IS.map(([l, k]) => {
+    const a = flow(k, i), b = yi >= 0 ? flow(k, yi) : null;
+    return `<tr><td>${l}</td><td>${mn(a)}</td><td>${mn(b)}</td>${chgCell(a, b)}</tr>`; }).join('')}</tbody></table>`;
+  const bsT = `<table class="ft">${head('Özet bilanço', per(cur.period), bq ? per(bq.period) : '—', finMode === 'ttm' ? 'bir yıl önceyle' : 'önceki çeyrekle')}<tbody>${BS.map(([l, f]) => {
+    const a = f(cur), b = bq ? f(bq) : null;
+    return `<tr><td>${l}</td><td>${mn(a)}</td><td>${mn(b)}</td>${chgCell(a, b)}</tr>`; }).join('')}</tbody></table>`;
+  $('#fin-tables').innerHTML = `<div>${isT}</div><div>${bsT}</div>`;
+}
+document.querySelectorAll('#fin-mode button').forEach(b => b.addEventListener('click', () => {
+  finMode = b.dataset.m; document.querySelectorAll('#fin-mode button').forEach(x => x.classList.toggle('on', x === b)); renderFin(); }));
+
+// ---------- çeyreklik grafikler ----------
+function renderQC() {
+  // yıllıklandırılmış: her çeyrekte o çeyrek dahil son 4 çeyreğin toplamı (TTM)
+  const all = current.quarters, i0 = Math.max(0, all.length - qcN), q = all.slice(i0), cats = q.map(p => `${p.period.slice(-1)}Ç${p.period.slice(2, 4)}`);
+  const val = (k, j) => qcMode === 'ttm' ? sumLast(all, i0 + j, k) : q[j][k];
+  document.querySelectorAll('.qc-t').forEach(e => e.textContent = qcMode === 'ttm' ? 'Yıllıklandırılmış' : 'Çeyreklik');
+  const one = (el, name, k, color) => barChart($(el), cats, [{name: (qcMode === 'ttm' ? 'Son 4 çeyrek ' : '') + name, color, values: q.map((_, j) => val(k, j))}]);
+  one('#qc-rev', 'Satışlar', 'revenue', css('--series-1'));
+  one('#qc-ebitda', 'FAVÖK', 'ebitda', css('--series-7'));
+  one('#qc-ni', 'Net kâr', 'net_income', css('--series-3'));
+}
+document.querySelectorAll('#qc-mode button').forEach(b => b.addEventListener('click', () => {
+  qcMode = b.dataset.m; document.querySelectorAll('#qc-mode button').forEach(x => x.classList.toggle('on', x === b)); renderQC(); }));
+document.querySelectorAll('#qc-n button').forEach(b => b.addEventListener('click', () => {
+  qcN = +b.dataset.n; document.querySelectorAll('#qc-n button').forEach(x => x.classList.toggle('on', x === b)); renderQC(); }));
+
+// ---------- finansal tablolar ----------
+const FT = {
+  bs: [['Nakit ve benzerleri', 'cash'], ['Ticari alacaklar', 'receivables'], ['Stoklar', 'inventory'], ['Dönen varlıklar', 'current_assets', 1],
+       ['Duran varlıklar', p => p.total_assets - p.current_assets], ['Toplam varlıklar', 'total_assets', 1],
+       ['Kısa vadeli finansal borçlar', 'short_term_debt'], ['Uzun vadeli finansal borçlar', 'long_term_debt'], ['Kısa vadeli yükümlülükler', 'current_liabilities'],
+       ['Toplam yükümlülükler', 'total_liabilities', 1], ['Özkaynaklar (ana ortaklık)', 'equity', 1], ['Net borç', 'net_debt'], ['Net yabancı para pozisyonu', 'fx_position']],
+  is: [['Satışlar', 'revenue', 1], ['  Yurt dışı satışlar', 'export_sales'], ['Brüt kâr', 'gross_profit', 1], ['Diğer faaliyet gelir/gider (net)', 'other_operating_net'],
+       ['Esas faaliyet kârı', 'ebit', 1], ['Amortisman', 'depreciation'], ['FAVÖK', 'ebitda', 1], ['Yatırım faaliyetleri (net)', 'investment_income_net'],
+       ['Finansman gelirleri', 'finance_income'], ['Finansman giderleri', p => -p.finance_expense], ['Net parasal pozisyon kazancı (kaybı)', 'monetary_gain_loss'],
+       ['Net dönem kârı (ana ortaklık)', 'net_income', 1]],
+  cf: [['İşletme faaliyetlerinden nakit', 'operating_cash_flow', 1], ['Yatırım harcamaları', p => -p.capex], ['Serbest nakit akışı', 'fcf', 1],
+       ['Ödenen temettü', p => -p.dividends_paid], ['Bedelli sermaye artırımı', 'capital_increase']],
+};
+function renderFT() {
+  const q = current.quarters.slice(-8).reverse();
+  const val = (p, k) => typeof k === 'function' ? k(p) : p[k];
+  $('#ft-body').innerHTML = `<table class="ft"><thead><tr><th>Kalem</th>${q.map(p => `<th>${per(p.period)}</th>`).join('')}</tr></thead><tbody>${
+    FT[ftTab].map(([l, k, tot]) => `<tr class="${tot ? 'tot' : ''}"><td style="${tot ? '' : 'font-weight:400;color:var(--text-secondary)'}">${esc(l)}</td>${
+      q.map(p => { const v = val(p, k); return `<td class="${v < 0 ? 'down' : ''}">${mn(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function setFT(t) { ftTab = t; document.querySelectorAll('#ft-tab button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); renderFT(); }
+document.querySelectorAll('#ft-tab button').forEach(b => b.addEventListener('click', () => setFT(b.dataset.t)));
+
+// sol menü: bölüme kaydır
+$('#co-nav').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return;
+  if (a.dataset.chart) { openChart(current.ticker); return; }
+  if (a.dataset.tab) setFT(a.dataset.tab);
+  document.querySelectorAll('#co-nav a').forEach(x => x.classList.toggle('on', x === a));
+  document.getElementById(a.dataset.go)?.scrollIntoView({behavior: 'smooth', block: 'start'});
+});
 
 function renderRatios() {
   const r = current.ratios;
@@ -511,13 +1163,15 @@ const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl',
 async function loadPrices(t) {
   pxTicker = t; pxBars = [];
   $('#px-sum').innerHTML = '<span class="sub">Fiyatlar yükleniyor…</span>';
-  $('#ch-price').innerHTML = ''; $('#ch-vol').innerHTML = ''; $('#px-warn').innerHTML = '';
+  if (coTab !== 'day' && coTab !== '1W') { $('#ch-price').innerHTML = ''; $('#ch-vol').innerHTML = ''; }
+  $('#px-warn').innerHTML = '';
   let d;
   try { d = await api('/api/prices/' + t); } catch (e) { $('#px-sum').innerHTML = `<span class="sub">${esc(e.message)}</span>`; return; }
   if (pxTicker !== t) return;  // bu sırada başka şirket açıldı
   pxBars = d.bars;
   $('#px-warn').innerHTML = d.error ? `<div class="warn">${esc(d.error)}</div>` : '';
-  renderPrice();
+  renderHead();
+  if (coTab !== 'day' && coTab !== '1W') renderPrice();
 }
 
 function movingAvg(vals, n) {
@@ -530,11 +1184,12 @@ function movingAvg(vals, n) {
   return out;
 }
 
-function rangeStart(bars) {
-  if (!bars.length) return 0;
+function rangeStart(bars, rg = pxRange) {
+  if (!bars.length || rg === 'ALL') return 0;
   const last = new Date(bars.at(-1).date), d = new Date(last);
-  const back = {'1M': [0, 1], '3M': [0, 3], '6M': [0, 6], '1Y': [1, 0], '3Y': [3, 0], '5Y': [5, 0]}[pxRange];
-  if (pxRange === 'YTD') { d.setMonth(0); d.setDate(1); } else { d.setFullYear(d.getFullYear() - back[0]); d.setMonth(d.getMonth() - back[1]); }
+  const back = {'1W': [0, 0], '1M': [0, 1], '3M': [0, 3], '6M': [0, 6], '1Y': [1, 0], '3Y': [3, 0], '5Y': [5, 0]}[rg] || [1, 0];
+  if (rg === 'YTD') { d.setMonth(0); d.setDate(1); } else if (rg === '1W') d.setDate(d.getDate() - 7);
+  else { d.setFullYear(d.getFullYear() - back[0]); d.setMonth(d.getMonth() - back[1]); }
   const iso = d.toISOString().slice(0, 10);
   const i = bars.findIndex(b => b.date >= iso);
   return i < 0 ? 0 : i;
@@ -809,27 +1464,587 @@ $('#theme-btn').addEventListener('click', () => {
   const cur = document.documentElement.dataset.theme || (dark ? 'dark' : 'light');
   document.documentElement.dataset.theme = cur === 'dark' ? 'light' : 'dark';
   localStorage.setItem('theme', document.documentElement.dataset.theme);
-  if (current) renderCompany();
+  if (current && activeView === 'company') renderCompany();
+  if (activeView === 'home') renderHome();
 });
-if (localStorage.getItem('theme')) document.documentElement.dataset.theme = localStorage.getItem('theme');
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => current && !$('#company').classList.contains('hidden') && renderCompany(), 200); });
+document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => current && activeView === 'company' && renderCompany(), 200); });
+
+// ---------- piyasa verisi (ana ekran, hisseler, sektörler, favoriler) ----------
+let MKT = null, mktByT = {}, stSector = '', stQuick = '', stSort = 'market_cap', stDir = -1, REPORTS = null, SIG = null;
+const fmtChg = v => v == null ? '—' : (v < 0 ? '-%' : '%') + nf(2).format(Math.abs(v) * 100);
+const chgCls = v => v == null || Math.abs(v) < 5e-5 ? 'flat' : v > 0 ? 'up' : 'down';
+const chgPill = v => `<span class="chg ${chgCls(v)}">${fmtChg(v)}</span>`;
+const pctTxt = v => `<span class="num ${v == null ? '' : v >= 0 ? 'up' : 'down'}">${fmtChg(v)}</span>`;
+const fmtPx = v => v == null ? '—' : fmtNum(v, v >= 1000 ? 2 : v >= 1 ? 2 : 4);
+const LOGO_COLORS = ['#e5484d', '#3e63dd', '#30a46c', '#f76b15', '#8e4ec6', '#0090ff', '#d6409f', '#12a594', '#ffb224', '#6e56cf', '#e54666', '#46a758'];
+function logo(t) {
+  let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `<span class="logo" style="background:${LOGO_COLORS[h % LOGO_COLORS.length]}">${esc(t.slice(0, 2))}</span>`;
+}
+function spark(vals, w = 90, h = 26) {
+  const v = (vals || []).filter(x => x != null); if (v.length < 2) return '';
+  const lo = Math.min(...v), hi = Math.max(...v), sp = hi - lo || 1;
+  const pts = v.map((x, i) => `${(i / (v.length - 1) * w).toFixed(1)},${(h - 2 - (x - lo) / sp * (h - 4)).toFixed(1)}`).join(' ');
+  return `<svg width="${w}" height="${h}"><polyline points="${pts}" fill="none" stroke="${v.at(-1) >= v[0] ? '#3ddc6a' : '#ff6b6b'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+const favs = () => JSON.parse(localStorage.getItem('watchlist') || '["THYAO","ASELS","BIMAS","ARCLK"]').filter(t => !t.includes('/'));
+const setFavs = l => { localStorage.setItem('watchlist', JSON.stringify(l)); renderFavs(); if (activeView === 'stocks') renderStocks(); };
+function toggleFav(t) { const l = favs(), i = l.indexOf(t); i >= 0 ? l.splice(i, 1) : l.push(t); setFavs(l); }
+
+async function loadMarket() {
+  try { MKT = await api('/api/market'); } catch (e) { $('#tb-src').textContent = 'Fiyatlar alınamadı: ' + e.message; return; }
+  mktByT = Object.fromEntries(MKT.stocks.map(s => [s.ticker, s]));
+  $('#tb-src').textContent = `${MKT.live}/${MKT.stocks.length} hisse canlı · ${MKT.time}`;
+  const secs = [...new Set(MKT.stocks.map(s => s.sector).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const sel = $('#st-sector');
+  if (sel.options.length <= 1) {
+    sel.innerHTML = '<option value="">Tüm sektörler</option>' + secs.map(s => `<option>${esc(s)}</option>`).join('');
+    sel.value = stSector;
+    $('#sec-sub').innerHTML = secs.map(s => `<a data-sec="${esc(s)}">${esc(s)}</a>`).join('');
+    if (activeView === 'stocks') setView('stocks', false);
+  }
+  renderFavs();
+  if (activeView === 'home') renderHome();
+  if (activeView === 'stocks') renderStocks();
+  if (activeView === 'sectors') renderSectors();
+  if (flowTab === 'move') renderFlow();
+}
+
+// ---------- favoriler ----------
+function renderFavs() {
+  const l = favs();
+  $('#fav-list').innerHTML = l.map(t => {
+    const s = mktByT[t];
+    return `<div class="fav-row" data-t="${t}">${logo(t)}<div class="tk2"><b>${t}</b><small>${s ? esc(s.when || '') : ''}</small></div>
+      <span class="px num">${s ? fmtPx(s.price) : '…'}</span>
+      <span style="display:flex;gap:4px;align-items:center;justify-content:flex-end">${s ? chgPill(s.change) : ''}<button class="icon-btn x" data-x="${t}" title="Çıkar">✕</button></span></div>`;
+  }).join('') || '<div class="muted" style="padding:16px">Favori yok. ✎ ile ekleyin.</div>';
+}
+$('#fav-list').addEventListener('click', e => {
+  const x = e.target.closest('[data-x]'); if (x) { e.stopPropagation(); toggleFav(x.dataset.x); return; }
+  const r = e.target.closest('[data-t]'); if (r) openCompany(r.dataset.t);
+});
+$('#fav-edit').addEventListener('click', () => { $('#fav').classList.toggle('editing'); if ($('#fav').classList.contains('editing')) $('#fav-input').focus(); });
+function favAdd() {
+  const t = $('#fav-input').value.trim().toUpperCase(); if (!t) return;
+  if (!companies.some(c => c.ticker === t)) { alert(t + ' bulunamadı'); return; }
+  const l = favs(); if (!l.includes(t)) { l.push(t); setFavs(l); }
+  $('#fav-input').value = '';
+}
+$('#fav-ok').addEventListener('click', favAdd);
+$('#fav-input').addEventListener('keydown', e => { if (e.key === 'Enter') favAdd(); });
+
+
+// ---------- akış ----------
+let flowTab = 'sig';
+document.querySelectorAll('#flow-tabs button').forEach(b => b.addEventListener('click', () => {
+  flowTab = b.dataset.t; document.querySelectorAll('#flow-tabs button').forEach(x => x.classList.toggle('on', x === b)); renderFlow(); }));
+async function renderFlow() {
+  const box = $('#flow-list');
+  if (flowTab === 'sig') {
+    if (!SIG) { box.innerHTML = '<div class="muted" style="padding:16px">Yükleniyor…</div>'; try { SIG = (await api('/api/at-scan')).result || {}; } catch { SIG = {}; } }
+    const rows = (SIG.rows || []).slice().sort((a, b) => b.t - a.t || a.ago - b.ago).slice(0, 60);
+    box.innerHTML = rows.length ? `<div class="muted" style="padding:0 16px 6px;font-size:12px">◆ AlphaTrend son tarama: ${esc(SIG.time || '')} · ${esc(SIG.scope || '')}</div>` + rows.map(r => `
+      <div class="flow-item" data-chart="${r.sym}"><div class="meta2"><span class="src">${r.side === 'AL' ? '▲ AL' : '▼ SAT'}</span>•<span>${r.sym}</span><span>· ${r.iv}</span>
+        <span class="tm">${r.ago === 0 ? 'son mum' : r.ago + ' mum önce'}</span></div>
+        <div class="txt">${esc(r.name || r.sym)}: sinyal fiyatı <b class="num">${fmtPx(r.price)}</b>, son <b class="num">${fmtPx(r.last)}</b> ${pctTxt(r.chg)}</div></div>`).join('')
+      : '<div class="muted" style="padding:16px">Henüz sinyal taraması yok. <a class="link" onclick="window.open(\'/at\',\'_blank\')">Sinyal tarama ↗</a> sayfasından tarayın.</div>';
+  } else if (flowTab === 'rep') {
+    if (!REPORTS) { box.innerHTML = '<div class="muted" style="padding:16px">Yükleniyor…</div>'; REPORTS = await api('/api/reports'); }
+    box.innerHTML = REPORTS.slice(0, 40).map(r => `<div class="flow-item" data-t="${r.ticker}"><div class="meta2"><span class="src">BİLANÇO</span>•<span>${r.ticker}</span><span class="tm">${esc(r.period)}</span></div>
+      <div class="txt">${esc(r.name)} ${esc(r.period)} döneminde ${fmtTL(r.net_income)} TL net ${r.net_income >= 0 ? 'kâr' : 'zarar'} açıkladı${r.ni_yoy != null ? ` (yıllık ${fmtChg(r.ni_yoy)})` : ''}; satışlar ${fmtTL(r.revenue)} TL${r.rev_yoy != null ? ` (${fmtChg(r.rev_yoy)})` : ''}.</div></div>`).join('');
+  } else {
+    if (!MKT) { box.innerHTML = '<div class="muted" style="padding:16px">Yükleniyor…</div>'; return; }
+    const rows = MKT.stocks.filter(s => s.change != null && Math.abs(s.change) >= 0.05).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 50);
+    box.innerHTML = rows.map(s => `<div class="flow-item" data-t="${s.ticker}"><div class="meta2"><span class="src">${s.change > 0 ? '▲ YÜKSELİŞ' : '▼ DÜŞÜŞ'}</span>•<span>${s.ticker}</span><span class="tm">${esc(s.when || '')}</span></div>
+      <div class="txt">${esc(s.name)}: günlük ${pctTxt(s.change)}, fiyat ${fmtPx(s.price)} TL · ${esc(s.sector)}</div></div>`).join('')
+      || '<div class="muted" style="padding:16px">Bugün %5 üzeri hareket yok.</div>';
+  }
+}
+$('#flow-list').addEventListener('click', e => {
+  const c = e.target.closest('[data-chart]'); if (c) { openChart(c.dataset.chart); return; }
+  const r = e.target.closest('[data-t]'); if (r) openCompany(r.dataset.t);
+});
+
+// ---------- ana sayfa ----------
+let hlTab = 'rep', hrTab = 'sec';
+const cardsList = () => JSON.parse(localStorage.getItem('home-cards') || '[]');
+const CARD_SPARK = {};
+async function renderStrip() {
+  let a; try { a = await api('/api/assets?g=strip'); } catch { return; }
+  $('#strip').innerHTML = a.map(x => `<div class="it" data-g="${x.symbol.endsWith('.IS') ? 'indices' : x.symbol.endsWith('-USD') ? 'crypto' : 'fx'}">
+    <div class="nm"><span>${esc(x.name)}</span>${spark(x.spark, 46, 16)}</div><div class="pr num">${fmtPx(x.price)}</div>${pctTxt(x.change)}</div>`).join('');
+}
+$('#strip').addEventListener('click', e => { const it = e.target.closest('[data-g]'); if (it) setView(it.dataset.g); });
+function renderHome() {
+  const cl = cardsList();
+  $('#cards').innerHTML = cl.length ? cl.map(t => {
+    const s = mktByT[t] || {};
+    return `<div class="hcard" data-t="${t}"><button class="icon-btn rm" data-rm="${t}" title="Kaldır">✕</button>
+      <div class="top">${logo(t)}<div><b>${t}</b><div class="nm">${esc(s.name || '')}</div></div></div>
+      <div class="row2"><span class="p num">${fmtPx(s.price)}</span>${chgPill(s.change)}</div>
+      <div style="margin-top:6px" data-sp="${t}">${CARD_SPARK[t] ? spark(CARD_SPARK[t], 200, 40) : ''}</div>
+      <div class="muted" style="font-size:12px;display:flex;justify-content:space-between"><span>Hafta ${fmtChg(s.r_w)}</span><span>Ay ${fmtChg(s.r_m)}</span><span>YB ${fmtChg(s.r_ytd)}</span></div></div>`;
+  }).join('') : `<div class="empty-c"><span style="font-size:24px">▣</span><b>Henüz kart eklemedin</b>Takip ettiğin hisseleri büyük kart olarak görmek için yukarıdaki <b style="display:inline">＋ Ekle</b> düğmesine tıkla.</div>`;
+  cl.filter(t => !CARD_SPARK[t]).forEach(async t => {
+    try { const d = await api('/api/prices/' + t); CARD_SPARK[t] = d.bars.slice(-66).map(b => b.close);
+      const el = document.querySelector(`[data-sp="${t}"]`); if (el) el.innerHTML = spark(CARD_SPARK[t], 200, 40); } catch {}
+  });
+  renderHL(); renderHR();
+}
+$('#card-add').addEventListener('click', () => {
+  const t = (prompt('Kart olarak eklenecek hisse kodu (birden fazla için virgülle ayırın):') || '').toUpperCase();
+  const l = cardsList();
+  t.split(/[,\s]+/).filter(Boolean).forEach(x => { if (companies.some(c => c.ticker === x) && !l.includes(x)) l.push(x); });
+  localStorage.setItem('home-cards', JSON.stringify(l)); renderHome();
+});
+$('#cards').addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { e.stopPropagation(); localStorage.setItem('home-cards', JSON.stringify(cardsList().filter(x => x !== rm.dataset.rm))); renderHome(); return; }
+  const c = e.target.closest('[data-t]'); if (c) openCompany(c.dataset.t);
+});
+document.querySelectorAll('#hl-tabs button').forEach(b => b.addEventListener('click', () => {
+  hlTab = b.dataset.t; document.querySelectorAll('#hl-tabs button').forEach(x => x.classList.toggle('on', x === b)); renderHL(); }));
+document.querySelectorAll('#hr-tabs button').forEach(b => b.addEventListener('click', () => {
+  hrTab = b.dataset.t; document.querySelectorAll('#hr-tabs button').forEach(x => x.classList.toggle('on', x === b)); renderHR(); }));
+async function renderHL() {
+  const box = $('#hl-body');
+  if (hlTab === 'rep') {
+    if (!REPORTS) { box.innerHTML = '<div class="muted" style="padding:16px">Yükleniyor…</div>'; REPORTS = await api('/api/reports'); }
+    box.innerHTML = REPORTS.slice(0, 12).map(r => `<div class="rep-row" data-t="${r.ticker}">${logo(r.ticker)}
+      <div><b>${r.ticker}</b> <span class="muted">${esc(r.period)}</span><div class="muted" style="font-size:12px">${esc(r.name)}</div></div>
+      <div class="nums">Net kâr <b class="num">${fmtTL(r.net_income)}</b> ${pctTxt(r.ni_yoy)}<br>Satış ${fmtTL(r.revenue)} ${pctTxt(r.rev_yoy)}</div></div>`).join('')
+      + `<div style="padding:10px 16px"><button class="linkbtn" onclick="setView('reports')">Tümünü gör →</button></div>`;
+  } else if (!MKT) { box.innerHTML = '<div class="muted" style="padding:16px">Fiyatlar yükleniyor…</div>'; }
+  else if (hlTab === 'vol') {
+    const rows = MKT.stocks.filter(s => s.volume_tl).sort((a, b) => b.volume_tl - a.volume_tl).slice(0, 10);
+    box.innerHTML = rows.map(s => `<div class="rep-row" data-t="${s.ticker}">${logo(s.ticker)}<div><b>${s.ticker}</b><div class="muted" style="font-size:12px">${esc(s.name)}</div></div>
+      <div class="nums"><b class="num">${fmtTL(s.volume_tl)} ₺</b><br>${fmtPx(s.price)} ${pctTxt(s.change)}</div></div>`).join('');
+  } else {
+    const ch = MKT.stocks.map(s => s.change).filter(v => v != null);
+    const up = ch.filter(v => v > 0).length, dn = ch.filter(v => v < 0).length, fl = ch.length - up - dn;
+    const lab = ['≤-%10', '-%10/-5', '-%5/-2', '-%2/0', '0', '0/%2', '%2/5', '%5/10', '≥%10'];
+    const bin = v => v <= -.1 ? 0 : v <= -.05 ? 1 : v <= -.02 ? 2 : v < 0 ? 3 : v === 0 ? 4 : v < .02 ? 5 : v < .05 ? 6 : v < .1 ? 7 : 8;
+    const cnt = Array(9).fill(0); ch.forEach(v => cnt[bin(v)]++);
+    const mx = Math.max(...cnt, 1);
+    const avg = ch.reduce((a, b) => a + b, 0) / (ch.length || 1);
+    box.innerHTML = `<div style="padding:8px 16px 16px">
+      <div style="display:flex;gap:18px;margin-bottom:12px"><div><div class="muted" style="font-size:12px">Yükselen</div><b class="up" style="font-size:22px">${up}</b></div>
+      <div><div class="muted" style="font-size:12px">Düşen</div><b class="down" style="font-size:22px">${dn}</b></div>
+      <div><div class="muted" style="font-size:12px">Değişmeyen</div><b style="font-size:22px">${fl}</b></div>
+      <div><div class="muted" style="font-size:12px">Ortalama değişim</div><b style="font-size:22px">${pctTxt(avg)}</b></div></div>
+      <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-bottom:16px"><i style="flex:${up};background:#2fbf5b"></i><i style="flex:${fl};background:var(--text-muted)"></i><i style="flex:${dn};background:#e5484d"></i></div>
+      <div style="display:flex;align-items:flex-end;gap:6px;height:150px">${cnt.map((c, i) => `<div style="flex:1;text-align:center;font-size:11px" title="${lab[i]}: ${c} hisse">
+        <div class="muted">${c}</div><div style="height:${c / mx * 110}px;background:${i < 4 ? '#e5484d' : i === 4 ? 'var(--text-muted)' : '#2fbf5b'};border-radius:4px 4px 0 0"></div>
+        <div class="muted" style="white-space:nowrap">${lab[i]}</div></div>`).join('')}</div></div>`;
+  }
+}
+async function renderHR() {
+  const box = $('#hr-body');
+  if (!MKT) { box.innerHTML = '<div class="muted" style="padding:16px">Fiyatlar yükleniyor… (ilk açılışta ~10 sn)</div>'; return; }
+  const row = (k, name, sub, v, attr) => `<div class="mv-row" ${attr}>${k ? logo(k) : ''}<div class="l2">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>${chgPill(v)}</div>`;
+  let L, R;
+  if (hrTab === 'sec') {
+    const s = MKT.sectors.filter(x => x.n >= 2).sort((a, b) => b.change - a.change);
+    L = s.slice(0, 6).map(x => row('', x.sector, `${x.n} hisse · ${x.up}↑ ${x.down}↓`, x.change, `data-sec="${esc(x.sector)}"`));
+    R = s.slice(-6).reverse().map(x => row('', x.sector, `${x.n} hisse · ${x.up}↑ ${x.down}↓`, x.change, `data-sec="${esc(x.sector)}"`));
+    $('#hr-note').textContent = 'Sektör değişimi, sektördeki hisselerin günlük değişiminin aritmetik ortalamasıdır (en az 2 hisse).';
+  } else if (hrTab === 'stk') {
+    const s = MKT.stocks.filter(x => x.change != null).sort((a, b) => b.change - a.change);
+    L = s.slice(0, 6).map(x => row(x.ticker, x.ticker, x.name, x.change, `data-t="${x.ticker}"`));
+    R = s.slice(-6).reverse().map(x => row(x.ticker, x.ticker, x.name, x.change, `data-t="${x.ticker}"`));
+    $('#hr-note').textContent = 'Sol: günün en çok yükselenleri · sağ: en çok düşenleri.';
+  } else {
+    const s = MKT.stocks.filter(x => x.market_cap).sort((a, b) => b.market_cap - a.market_cap).slice(0, 12);
+    L = s.slice(0, 6).map(x => row(x.ticker, x.ticker, fmtTL(x.market_cap) + ' ₺', x.change, `data-t="${x.ticker}"`));
+    R = s.slice(6).map(x => row(x.ticker, x.ticker, fmtTL(x.market_cap) + ' ₺', x.change, `data-t="${x.ticker}"`));
+    $('#hr-note').textContent = 'Piyasa değeri en büyük 12 şirket ve günlük değişimleri.';
+  }
+  box.innerHTML = `<div class="mv"><div>${L.join('')}</div><div>${R.join('')}</div></div>`;
+}
+['#hl-body', '#hr-body'].forEach(s => $(s).addEventListener('click', e => {
+  const sc = e.target.closest('[data-sec]');
+  if (sc) { stSector = sc.dataset.sec; $('#st-sector').value = stSector; setView('stocks'); return; }
+  const r = e.target.closest('[data-t]'); if (r) openCompany(r.dataset.t);
+}));
+
+// ---------- hisseler ----------
+// Liste sütunları: [anahtar, başlık, tür, grup]
+const ST_ALL = [
+  ['ticker', 'Kod', 'tk', ''], ['name', 'Şirket', 'l', 'Genel'], ['sector', 'Sektör', 'l', 'Genel'], ['price', 'Fiyat', 'px', 'Genel'],
+  ['market_cap', 'Piyasa değeri', 'tl', 'Genel'], ['volume_tl', 'Hacim (₺)', 'tl', 'Genel'], ['when', 'Saat', 'l', 'Genel'],
+  ['change', 'Günlük', 'chg', 'Getiri'], ['r_w', 'Haftalık', '%', 'Getiri'], ['r_m', 'Aylık', '%', 'Getiri'], ['r_ytd', 'Yılbaşı', '%', 'Getiri'], ['r_y', '1 yıl', '%', 'Getiri'],
+  ['score', 'Puan', 'i', 'Temel'], ['piotroski', 'Piotroski', 'i', 'Temel'], ['fk', 'F/K', 'x', 'Temel'], ['pd_dd', 'PD/DD', 'x', 'Temel'],
+  ['fd_favok', 'FD/FAVÖK', 'x', 'Temel'], ['fd_satis', 'FD/Satış', 'x', 'Temel'], ['disc', 'Sektöre göre', 'disc', 'Temel'],
+  ['roe', 'ROE', 'p', 'Temel'], ['roa', 'ROA', 'p', 'Temel'], ['net_marj', 'Net marj', 'p', 'Temel'], ['favok_marji', 'FAVÖK marjı', 'p', 'Temel'],
+  ['brut_marj', 'Brüt marj', 'p', 'Temel'], ['g_rev', 'Satış büy.', 'p', 'Temel'], ['g_ni', 'Kâr büy.', 'p', 'Temel'],
+  ['net_borc_favok', 'NB/FAVÖK', 'x', 'Temel'], ['borc_ozkaynak', 'Borç/özkaynak', 'x', 'Temel'], ['cari_oran', 'Cari oran', 'x', 'Temel'],
+  ['ev', 'Firma değeri', 'tl', 'Temel'], ['fcf_marji', 'FCF marjı', 'p', 'Temel'], ['kaldirac', 'Yükümlülük/aktif', 'p', 'Temel'],
+  ['g_ebitda', 'FAVÖK büy.', 'p', 'Temel'], ['g_eq', 'Özkaynak büy.', 'p', 'Temel'],
+  ['b_cash', 'Nakit', 'tl', 'Bilanço'], ['b_current_assets', 'Dönen varlıklar', 'tl', 'Bilanço'], ['b_total_assets', 'Toplam varlıklar', 'tl', 'Bilanço'],
+  ['b_total_debt', 'Finansal borç', 'tl', 'Bilanço'], ['b_net_debt', 'Net borç', 'tl', 'Bilanço'], ['b_total_liabilities', 'Toplam yükümlülük', 'tl', 'Bilanço'],
+  ['b_equity', 'Özkaynaklar', 'tl', 'Bilanço'],
+  ['t_revenue', 'Satışlar', 'tl', 'Gelir tablosu'], ['t_gross_profit', 'Brüt kâr', 'tl', 'Gelir tablosu'], ['t_ebit', 'Esas faaliyet kârı', 'tl', 'Gelir tablosu'],
+  ['t_ebitda', 'FAVÖK', 'tl', 'Gelir tablosu'], ['t_monetary_gain_loss', 'Parasal kazanç', 'tl', 'Gelir tablosu'], ['t_net_income', 'Net kâr', 'tl', 'Gelir tablosu'],
+  ['t_operating_cash_flow', 'İşletme nakit akışı', 'tl', 'Nakit akım'], ['t_capex', 'Yatırım harcaması', 'tl', 'Nakit akım'],
+  ['t_fcf', 'Serbest nakit akışı', 'tl', 'Nakit akım'], ['t_dividends_paid', 'Ödenen temettü', 'tl', 'Nakit akım'],
+];
+// sekmeler: her başlığın kendi sütunları; "Özel" sütun menüsündeki seçimi kullanır
+const ST_TABS = {
+  'Getiri': ['name', 'sector', 'price', 'change', 'r_w', 'r_m', 'r_ytd', 'r_y', 'volume_tl', 'market_cap'],
+  'Değerleme': ['price', 'market_cap', 'ev', 'fk', 'pd_dd', 'fd_satis', 'fd_favok', 'disc', 'score'],
+  'Kârlılık': ['price', 'brut_marj', 'favok_marji', 'net_marj', 'fcf_marji', 'roe', 'roa', 'piotroski'],
+  'Borçluluk': ['price', 'b_net_debt', 'net_borc_favok', 'borc_ozkaynak', 'kaldirac', 'cari_oran', 'b_cash'],
+  'Büyüme': ['price', 'g_rev', 'g_ebitda', 'g_ni', 'g_eq', 'r_y'],
+  'Bilanço': ['b_cash', 'b_current_assets', 'b_total_assets', 'b_total_debt', 'b_net_debt', 'b_total_liabilities', 'b_equity'],
+  'Gelir tablosu': ['t_revenue', 't_gross_profit', 't_ebit', 't_ebitda', 't_monetary_gain_loss', 't_net_income'],
+  'Nakit akım': ['t_operating_cash_flow', 't_capex', 't_fcf', 't_dividends_paid'],
+  'Özel': null,
+};
+const ST_TAB_NOTE = {'Bilanço': 'son çeyrek sonu', 'Gelir tablosu': 'son 4 çeyrek toplamı', 'Nakit akım': 'son 4 çeyrek toplamı',
+  'Büyüme': 'son 4 çeyrek / önceki 4 çeyrek · özkaynak: bir yıl önceye göre'};
+let stTab = localStorage.getItem('st-tab') || 'Getiri';
+const ST_SETS = {
+  'Fiyat': ['name', 'sector', 'price', 'change', 'r_w', 'r_m', 'r_ytd', 'r_y', 'volume_tl', 'market_cap', 'when'],
+  'Temel': ['name', 'sector', 'price', 'change', 'score', 'fk', 'pd_dd', 'fd_favok', 'disc', 'roe', 'net_marj', 'g_rev', 'g_ni', 'net_borc_favok', 'piotroski', 'market_cap'],
+  'Değerleme': ['sector', 'price', 'change', 'score', 'fk', 'pd_dd', 'fd_favok', 'fd_satis', 'disc', 'market_cap'],
+  'Getiri + puan': ['sector', 'price', 'change', 'r_w', 'r_m', 'r_y', 'score', 'fk', 'fd_favok'],
+};
+const ST_FA_KEYS = new Set(ST_ALL.filter(c => !['Genel', 'Getiri', ''].includes(c[3])).map(c => c[0]));
+let stShow = JSON.parse(localStorage.getItem('st-show') || 'null') || (localStorage.getItem('st-cols') === 'fa' ? ST_SETS['Temel'] : ST_SETS['Fiyat']);
+function stColumns() {
+  const keys = ST_TABS[stTab] || stShow;
+  return [['rn', '#', 'rn'], ['fav', '', 'fav'], ['ticker', 'Kod', 'tk'], ...keys.map(k => ST_ALL.find(c => c[0] === k)).filter(Boolean)];
+}
+function renderTabs() {
+  $('#st-tabs').innerHTML = Object.keys(ST_TABS).map(t => `<button data-tab="${esc(t)}" class="${t === stTab ? 'on' : ''}">${esc(t)}</button>`).join('');
+  $('#col-btn').parentElement.classList.toggle('hidden', stTab !== 'Özel');
+}
+$('#st-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return;
+  stTab = b.dataset.tab; localStorage.setItem('st-tab', stTab); renderTabs(); renderStocks(); });
+function setShow(list) { stShow = list; localStorage.setItem('st-show', JSON.stringify(list)); stTab = 'Özel'; localStorage.setItem('st-tab', stTab); renderTabs(); renderColMenu(); renderStocks(); }
+function renderColMenu() {
+  const grp = g => ST_ALL.filter(c => c[3] === g).map(([k, l]) => `<label><input type="checkbox" data-c="${k}" ${stShow.includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join('');
+  $('#col-menu').innerHTML = `<div class="cm-sets">${Object.keys(ST_SETS).map(n => `<button data-set="${esc(n)}">${esc(n)}</button>`).join('')}</div>` +
+    ['Genel', 'Getiri', 'Temel', 'Bilanço', 'Gelir tablosu', 'Nakit akım'].map(g => `<div class="cm-grp">${g}</div><div class="cm-list">${grp(g)}</div>`).join('');
+  $('#col-btn').textContent = `☰ Sütunlar (${stShow.length})`;
+}
+$('#col-btn').addEventListener('click', e => { e.stopPropagation(); $('#col-menu').classList.toggle('hidden'); });
+document.addEventListener('click', e => { if (!e.target.closest('#col-menu') && !e.target.closest('#col-btn')) $('#col-menu').classList.add('hidden'); });
+$('#col-menu').addEventListener('change', e => { const k = e.target.dataset.c; if (!k) return;
+  setShow(e.target.checked ? ST_ALL.map(c => c[0]).filter(x => x === k || stShow.includes(x)) : stShow.filter(x => x !== k)); });
+$('#col-menu').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) setShow([...ST_SETS[b.dataset.set]]); });
+// Gelişmiş filtre alanları: [anahtar, etiket, birim]  birim '%' → kullanıcı yüzde girer, veri oran
+const AF_FIELDS = [
+  ['fk', 'F/K', 'x'], ['pd_dd', 'PD/DD', 'x'], ['fd_favok', 'FD/FAVÖK', 'x'], ['fd_satis', 'FD/Satış', 'x'],
+  ['roe', 'ROE', '%'], ['roa', 'ROA', '%'], ['net_marj', 'Net marj', '%'], ['favok_marji', 'FAVÖK marjı', '%'], ['brut_marj', 'Brüt marj', '%'],
+  ['g_rev', 'Satış büyümesi (yıllık)', '%'], ['g_ni', 'Net kâr büyümesi (yıllık)', '%'], ['fcf_marji', 'Serbest nakit marjı', '%'],
+  ['net_borc_favok', 'Net borç / FAVÖK', 'x'], ['borc_ozkaynak', 'Borç / özkaynak', 'x'], ['cari_oran', 'Cari oran', 'x'],
+  ['piotroski', 'Piotroski (0–9)', 'n'], ['score', 'Temel puan (0–100)', 'n'], ['disc', 'Sektöre göre iskonto', '%'],
+  ['market_cap', 'Piyasa değeri (mn ₺)', 'mn'], ['volume_tl', 'Günlük hacim (mn ₺)', 'mn'],
+  ['change', 'Günlük değişim', '%'], ['r_m', 'Aylık getiri', '%'], ['r_ytd', 'Yılbaşı getiri', '%'], ['r_y', '1 yıllık getiri', '%'],
+];
+const AF_PRESETS = [
+  ['Ucuz (F/K < 8, PD/DD < 1,5)', {fk: [0, 8], pd_dd: [0, 1.5]}, {profit: true}],
+  ['Sektörüne göre ucuz', {}, {cheap: true, cheapK: 'avg', cheapMin: 25, profit: true}],
+  ['Kaliteli ve ucuz', {roe: [25, null], fk: [0, 10], net_borc_favok: [null, 2]}, {profit: true}],
+  ['Düşük FD/FAVÖK, net nakit', {fd_favok: [0, 6]}, {netcash: true}],
+  ['Büyüyen ve makul', {g_rev: [40, null], g_ni: [40, null], fk: [0, 15]}, {profit: true}],
+  ['Defter değerinin altında', {pd_dd: [0, 1]}, {profit: true}],
+  ['Güçlü bilanço', {piotroski: [7, null], cari_oran: [1.5, null], borc_ozkaynak: [null, 0.5]}, {}],
+  ['Yüksek puan', {score: [70, null]}, {}],
+];
+let AF = JSON.parse(localStorage.getItem('st-af') || '{}');  // {f: {k: [min,max]}, cheap, cheapK, cheapMin, profit, netcash, growth, preset}
+AF.f = AF.f || {};
+let SCR = null, SCR_LOADING = null, SEC_MED = {};
+
+async function loadScr() {
+  if (SCR || SCR_LOADING) return SCR_LOADING;
+  SCR_LOADING = api('/api/screener').then(rows => {
+    SCR = Object.fromEntries(rows.map(r => [r.ticker, r]));
+    // sektör medyanları (pozitif değerler, en az 3 şirket)
+    const by = {};
+    for (const r of rows) for (const k of ['fk', 'pd_dd', 'fd_favok']) if (r[k] > 0) ((by[r.sector] ||= {})[k] ||= []).push(r[k]);
+    SEC_MED = {};
+    for (const [sec, o] of Object.entries(by)) { SEC_MED[sec] = {};
+      for (const [k, v] of Object.entries(o)) if (v.length >= 3) { v.sort((a, b) => a - b); const m = v.length >> 1; SEC_MED[sec][k] = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; } }
+    renderStocks();
+  }).catch(e => { SCR_LOADING = null; $('#af-note').textContent = 'Temel veriler alınamadı: ' + e.message; });
+  return SCR_LOADING;
+}
+// canlı fiyat + kayıtlı temel veriler: F/K, PD/DD fiyatla, FD/FAVÖK piyasa değeri farkıyla güncellenir
+function withFa(s) {
+  const f = SCR && SCR[s.ticker]; if (!f) return s;
+  const r = f.price && s.price ? s.price / f.price : 1, o = {...s, ...f, price: s.price, market_cap: s.market_cap ?? f.market_cap, name: s.name, sector: s.sector};
+  if (f.fk != null) o.fk = f.fk * r;
+  if (f.pd_dd != null) o.pd_dd = f.pd_dd * r;
+  if (f.ev != null && f.mcap_db != null && f.ebitda) { const ev = f.ev + f.mcap_db * (r - 1); o.fd_favok = ev / f.ebitda; if (f.fd_satis != null && f.ev) o.fd_satis = f.fd_satis * ev / f.ev; }
+  const med = SEC_MED[s.sector] || {}, d = {};
+  for (const k of ['fk', 'pd_dd', 'fd_favok']) if (o[k] > 0 && med[k]) d[k] = Math.max(-1, 1 - o[k] / med[k]);  // + = sektörden ucuz; pahalılık %100'de kesilir (tek uç değer ortalamayı ele geçirmesin)
+  const v = Object.values(d); o.disc = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; o.discBy = d;
+  return o;
+}
+function afActive() {
+  return Object.values(AF.f).some(([a, b]) => a != null || b != null) || AF.cheap || AF.profit || AF.netcash || AF.growth;
+}
+function afPass(o) {
+  for (const [k, [lo, hi]] of Object.entries(AF.f)) {
+    if (lo == null && hi == null) continue;
+    const u = AF_FIELDS.find(x => x[0] === k)?.[2], sc = u === '%' ? 100 : u === 'mn' ? 1e-6 : 1;
+    const v = o[k] == null ? null : o[k] * sc;
+    if (v == null || (lo != null && v < lo) || (hi != null && v > hi)) return false;
+  }
+  if (AF.profit && !(o.net_income > 0)) return false;
+  if (AF.netcash && !(o.net_borc_favok != null ? o.net_borc_favok < 0 : false)) return false;
+  if (AF.growth && !(o.g_rev > 0 && o.g_ni > 0)) return false;
+  if (AF.cheap) {
+    const m = (AF.cheapMin || 0) / 100, k = AF.cheapK || 'avg', d = o.discBy || {};
+    if (k === 'avg') { if (!(o.disc >= m)) return false; }
+    else if (k === 'all') { if (!['fk', 'pd_dd', 'fd_favok'].every(x => d[x] >= m)) return false; }
+    else if (!(d[k] >= m)) return false;
+  }
+  return true;
+}
+function saveAF() { localStorage.setItem('st-af', JSON.stringify(AF)); }
+function renderAF() {
+  $('#af-presets').innerHTML = AF_PRESETS.map(([l], i) => `<button data-p="${i}" class="${AF.preset === i ? 'on' : ''}">${esc(l)}</button>`).join('');
+  $('#af-grid').innerHTML = AF_FIELDS.map(([k, l, u]) => { const [lo, hi] = AF.f[k] || [];
+    const ph = u === '%' ? '%' : u === 'mn' ? 'mn' : '';
+    return `<label class="af-f ${lo != null || hi != null ? 'set' : ''}"><span>${esc(l)}</span>
+      <input type="number" step="any" data-k="${k}" data-i="0" placeholder="en az ${ph}" value="${lo ?? ''}">
+      <input type="number" step="any" data-k="${k}" data-i="1" placeholder="en çok ${ph}" value="${hi ?? ''}"></label>`; }).join('');
+  $('#af-cheap').checked = !!AF.cheap; $('#af-cheap-k').value = AF.cheapK || 'avg'; $('#af-cheap-min').value = AF.cheapMin ?? 20;
+  $('#af-profit').checked = !!AF.profit; $('#af-netcash').checked = !!AF.netcash; $('#af-growth').checked = !!AF.growth;
+  const n = Object.values(AF.f).filter(([a, b]) => a != null || b != null).length + ['cheap', 'profit', 'netcash', 'growth'].filter(k => AF[k]).length;
+  $('#af-btn').textContent = '⚙ Gelişmiş filtre' + (n ? ` (${n})` : ''); $('#af-btn').classList.toggle('on', n > 0);
+}
+function renderStocks() {
+  if (!MKT) { $('#st-table tbody').innerHTML = '<tr><td class="l muted">Fiyatlar yükleniyor… (ilk açılışta ~10 sn)</td></tr>'; return; }
+  const active = afActive();
+  const cols = stColumns();
+  if ((active || cols.some(c => ST_FA_KEYS.has(c[0]))) && !SCR) loadScr();
+  const txt = $('#st-text').value.trim().toLocaleUpperCase('tr-TR'), fl = favs();
+  $('#st-title').textContent = stSector || 'Hisseler';
+  let rows = MKT.stocks.filter(s => (!stSector || s.sector === stSector)
+    && (!txt || s.ticker.includes(txt) || s.name.toLocaleUpperCase('tr-TR').includes(txt))
+    && (stQuick === '' || (stQuick === 'up' ? s.change > 0 : stQuick === 'down' ? s.change < 0 : fl.includes(s.ticker)))).map(withFa);
+  if (active && SCR) rows = rows.filter(afPass);
+  if (stSector) {
+    const g = MKT.sectors.find(x => x.sector === stSector), md = SEC_MED[stSector];
+    $('#st-sub').innerHTML = (g ? `Ortalama günlük ${pctTxt(g.change)} · haftalık ${pctTxt(g.r_w)} · aylık ${pctTxt(g.r_m)} · yılbaşı ${pctTxt(g.r_ytd)} · ${g.up} yükselen, ${g.down} düşen` : '') +
+      (md ? ` · sektör medyanı F/K ${fmtNum(md.fk, 1)}, PD/DD ${fmtNum(md.pd_dd, 2)}, FD/FAVÖK ${fmtNum(md.fd_favok, 1)}` : '');
+  } else $('#st-sub').textContent = 'Satıra tıklayınca şirket analizi, koda tıklayınca grafik açılır · ☆ favorilere ekler';
+  if (!ST_ALL.some(c => c[0] === stSort)) { stSort = 'market_cap'; stDir = -1; }
+  sortRows(rows, stSort, stDir);
+  $('#st-count').textContent = rows.length + ' hisse';
+  $('#af-note').textContent = active && !SCR ? 'Temel veriler yükleniyor…' : active ? `${rows.length} hisse filtreye uyuyor · çarpanlar canlı fiyatla, finansallar ${SCR && Object.values(SCR)[0]?.period || 'son'} dönemiyle` : '';
+  const xf = v => v == null ? '—' : fmtNum(v, Math.abs(v) >= 100 ? 0 : 1);
+  $('#st-table thead').innerHTML = '<tr>' + cols.map(([k, l, t]) => `<th data-k="${k}" class="${t === 'rn' ? 'rn' : ['l', 'tk'].includes(t) ? 'l' : ''}">${
+    t === 'tk' ? `${rows.length} hisse` : l}${stSort === k ? (stDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+  if (ST_TAB_NOTE[stTab]) $('#st-sub').insertAdjacentHTML('beforeend', ` · <b>${esc(stTab)}:</b> ${esc(ST_TAB_NOTE[stTab])}`);
+  $('#st-table tbody').innerHTML = rows.slice(0, 700).map((s, ri) => `<tr data-t="${s.ticker}">` + cols.map(([k, , t]) =>
+    t === 'rn' ? `<td class="rn">${ri + 1}</td>` : t === 'fav' ? `<td class="l"><button class="star ${fl.includes(s.ticker) ? 'on' : ''}" data-star="${s.ticker}">${fl.includes(s.ticker) ? '★' : '☆'}</button></td>`
+    : t === 'tk' ? `<td class="l tkc">${logo(s.ticker)}<a class="tk" href="/chart?s=${s.ticker}" target="_blank" title="${esc(s.name)} · grafiği aç"><b>${s.ticker}</b></a></td>`
+    : t === 'l' ? `<td class="l" style="max-width:240px;overflow:hidden;text-overflow:ellipsis">${esc(s[k] || '')}</td>`
+    : t === 'px' ? `<td class="num"><b>${fmtPx(s.price)}</b></td>` : t === 'chg' ? `<td>${chgPill(s.change)}</td>`
+    : t === '%' ? `<td>${pctTxt(s[k])}</td>`
+    : t === 'x' ? `<td class="num">${xf(s[k])}</td>`
+    : t === 'p' ? `<td class="num ${s[k] == null ? '' : s[k] >= 0 ? '' : 'down'}">${s[k] == null ? '—' : fmtPct(s[k], 0)}</td>`
+    : t === 'i' ? `<td class="num">${s[k] == null ? '—' : fmtNum(s[k], k === 'score' ? 0 : 0)}</td>`
+    : t === 'disc' ? `<td class="num disc ${s.disc == null ? '' : s.disc >= 0 ? 'up' : 'down'}" title="${esc(Object.entries(s.discBy || {}).map(([k, v]) => `${{fk: 'F/K', pd_dd: 'PD/DD', fd_favok: 'FD/FAVÖK'}[k]}: sektörden %${Math.round(Math.abs(v) * 100)} ${v >= 0 ? 'ucuz' : 'pahalı'}`).join(' · '))}">${s.disc == null ? '—' : (s.disc >= 0 ? '%' + Math.round(s.disc * 100) + ' ucuz' : '%' + Math.round(-s.disc * 100) + ' pahalı')}</td>`
+    : `<td class="num ${s[k] < 0 ? 'down' : ''}">${fmtTL(s[k])}</td>`).join('') + '</tr>').join('')
+    || `<tr><td colspan="${cols.length}" class="l muted">${active && !SCR ? 'Temel veriler yükleniyor…' : 'Filtreye uyan hisse yok.'}</td></tr>`;
+}
+$('#af-btn').addEventListener('click', () => { $('#af').classList.toggle('hidden'); if (!SCR) loadScr(); });
+let afT = 0;
+$('#af-grid').addEventListener('input', e => {
+  const i = e.target; if (!i.dataset.k) return;
+  const cur = AF.f[i.dataset.k] || [null, null]; cur[+i.dataset.i] = i.value === '' ? null : +i.value; AF.f[i.dataset.k] = cur;
+  i.closest('.af-f').classList.toggle('set', cur[0] != null || cur[1] != null);
+  AF.preset = null; saveAF(); clearTimeout(afT); afT = setTimeout(() => { renderAF(); renderStocks(); }, 250);
+});
+['#af-cheap', '#af-cheap-k', '#af-cheap-min', '#af-profit', '#af-netcash', '#af-growth'].forEach(id => $(id).addEventListener('change', () => {
+  AF.cheap = $('#af-cheap').checked; AF.cheapK = $('#af-cheap-k').value; AF.cheapMin = +$('#af-cheap-min').value || 0;
+  AF.profit = $('#af-profit').checked; AF.netcash = $('#af-netcash').checked; AF.growth = $('#af-growth').checked;
+  AF.preset = null; saveAF(); renderAF(); renderStocks();
+}));
+$('#af-presets').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  const [, f, o] = AF_PRESETS[+b.dataset.p];
+  AF = {f: JSON.parse(JSON.stringify(f)), cheap: false, cheapK: 'avg', cheapMin: 20, profit: false, netcash: false, growth: false, ...o, preset: +b.dataset.p};
+  if (!(ST_TABS[stTab] || stShow).some(k => ST_FA_KEYS.has(k))) { stTab = 'Değerleme'; localStorage.setItem('st-tab', stTab); renderTabs(); }
+  saveAF(); renderAF(); renderStocks();
+});
+$('#af-clear').addEventListener('click', () => { AF = {f: {}}; saveAF(); renderAF(); renderStocks(); });
+renderAF(); renderColMenu(); renderTabs();
+function sortRows(rows, k, dir) {
+  return rows.sort((a, b) => { const x = a[k], y = b[k]; if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === 'string' ? x.localeCompare(y, 'tr') : x - y) * dir; });
+}
+$('#st-table').addEventListener('click', e => {
+  const th = e.target.closest('th');
+  if (th && !['fav', 'rn'].includes(th.dataset.k)) { const k = th.dataset.k; stDir = stSort === k ? -stDir : (['ticker', 'name', 'sector'].includes(k) ? 1 : -1); stSort = k; renderStocks(); return; }
+  const st = e.target.closest('[data-star]'); if (st) { toggleFav(st.dataset.star); return; }
+  if (e.target.closest('a')) return;
+  const tr = e.target.closest('tr[data-t]'); if (tr) openCompany(tr.dataset.t);
+});
+$('#st-text').addEventListener('input', renderStocks);
+$('#st-sector').addEventListener('change', () => { stSector = $('#st-sector').value; setView('stocks'); });
+document.querySelectorAll('#st-quick button').forEach(b => b.addEventListener('click', () => {
+  stQuick = b.dataset.q; document.querySelectorAll('#st-quick button').forEach(x => x.classList.toggle('on', x === b)); renderStocks(); }));
+
+// ---------- sektörler ----------
+let secSort = 'change', secDir = -1;
+const SEC_COLS = [['sector', 'Sektör', 'l'], ['n', 'Hisse', 'i'], ['up', 'Yükselen', 'i'], ['down', 'Düşen', 'i'], ['change', 'Günlük', 'chg'],
+  ['r_w', 'Haftalık', '%'], ['r_m', 'Aylık', '%'], ['r_ytd', 'Yılbaşı', '%'], ['r_y', '1 yıl', '%'], ['market_cap', 'Piyasa değeri', 'tl']];
+function renderSectors() {
+  if (!MKT) { $('#sec-table tbody').innerHTML = '<tr><td class="l muted">Fiyatlar yükleniyor…</td></tr>'; return; }
+  const rows = sortRows(MKT.sectors.slice(), secSort, secDir);
+  $('#sec-table thead').innerHTML = '<tr>' + SEC_COLS.map(([k, l, t]) => `<th data-k="${k}" class="${t === 'l' ? 'l' : ''}">${l}${secSort === k ? (secDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+  $('#sec-table tbody').innerHTML = rows.map(s => `<tr data-sec="${esc(s.sector)}">` + SEC_COLS.map(([k, , t]) =>
+    t === 'l' ? `<td class="l"><b>${esc(s[k])}</b></td>` : t === 'i' ? `<td class="num">${s[k]}</td>` : t === 'chg' ? `<td>${chgPill(s[k])}</td>`
+    : t === '%' ? `<td>${pctTxt(s[k])}</td>` : `<td class="num">${fmtTL(s[k])}</td>`).join('') + '</tr>').join('');
+}
+$('#sec-table').addEventListener('click', e => {
+  const th = e.target.closest('th');
+  if (th) { const k = th.dataset.k; secDir = secSort === k ? -secDir : (k === 'sector' ? 1 : -1); secSort = k; renderSectors(); return; }
+  const tr = e.target.closest('tr[data-sec]'); if (tr) { stSector = tr.dataset.sec; $('#st-sector').value = stSector; setView('stocks'); }
+});
+
+// ---------- son bilançolar ----------
+let repSort = 'period', repDir = -1;
+const REP_COLS = [['ticker', 'Kod', 'tk'], ['name', 'Şirket', 'l'], ['sector', 'Sektör', 'l'], ['period', 'Dönem', 'l'], ['revenue', 'Satış (çeyrek)', 'tl'],
+  ['rev_yoy', 'Satış yıllık', '%'], ['net_income', 'Net kâr (çeyrek)', 'tl'], ['ni_yoy', 'Net kâr yıllık', '%']];
+async function renderReports() {
+  if (!REPORTS) { $('#rep-table tbody').innerHTML = '<tr><td class="l muted">Yükleniyor…</td></tr>'; REPORTS = await api('/api/reports'); }
+  const rows = sortRows(REPORTS.slice(), repSort, repDir);
+  $('#rep-table thead').innerHTML = '<tr>' + REP_COLS.map(([k, l, t]) => `<th data-k="${k}" class="${['l', 'tk'].includes(t) ? 'l' : ''}">${l}${repSort === k ? (repDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+  $('#rep-table tbody').innerHTML = rows.map(r => `<tr data-t="${r.ticker}">` + REP_COLS.map(([k, , t]) =>
+    t === 'tk' ? `<td class="l tkc">${logo(r.ticker)}<b>${r.ticker}</b></td>` : t === 'l' ? `<td class="l">${esc(r[k])}</td>`
+    : t === '%' ? `<td>${pctTxt(r[k])}</td>` : `<td class="num">${fmtTL(r[k])}</td>`).join('') + '</tr>').join('');
+}
+$('#rep-table').addEventListener('click', e => {
+  const th = e.target.closest('th');
+  if (th) { const k = th.dataset.k; repDir = repSort === k ? -repDir : (['ticker', 'name', 'sector'].includes(k) ? 1 : -1); repSort = k; renderReports(); return; }
+  const tr = e.target.closest('tr[data-t]'); if (tr) openCompany(tr.dataset.t);
+});
+
+// ---------- endeksler / döviz / kripto / dünya ----------
+const AS_INFO = {indices: ['BIST endeksleri', 'Yahoo Finance · ~15 dk gecikmeli'], world: ['Dünya endeksleri', 'Yahoo Finance · gecikmeli'],
+  fx: ['Döviz ve emtia', 'Kurlar TL, emtialar ABD doları · Yahoo Finance'], crypto: ['Kripto varlıklar', 'ABD doları · Yahoo Finance']};
+async function loadAssets(g) {
+  $('#as-title').textContent = AS_INFO[g][0]; $('#as-sub').textContent = AS_INFO[g][1];
+  $('#as-table thead').innerHTML = '<tr><th class="l">Ad</th><th class="l">Sembol</th><th>Fiyat</th><th>Değişim</th><th>Gün aralığı</th><th>52 hafta aralığı</th><th>5 gün</th></tr>';
+  $('#as-table tbody').innerHTML = '<tr><td class="l muted" colspan="7">Yükleniyor…</td></tr>';
+  let a; try { a = await api('/api/assets?g=' + g); } catch (e) { $('#as-table tbody').innerHTML = `<tr><td class="l" colspan="7">${esc(e.message)}</td></tr>`; return; }
+  if (activeView !== g) return;
+  const rng = (lo, hi, v) => lo == null || hi == null || hi === lo ? '—'
+    : `<span class="muted num" style="font-size:12px">${fmtPx(lo)}</span> <span class="rng"><i style="left:${Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100))}%"></i></span> <span class="muted num" style="font-size:12px">${fmtPx(hi)}</span>`;
+  $('#as-table tbody').innerHTML = a.map(x => `<tr><td class="l"><b>${esc(x.name)}</b></td><td class="l muted">${esc(x.symbol)}</td>
+    <td class="num"><b>${fmtPx(x.price)}</b></td><td>${chgPill(x.change)}</td><td>${rng(x.low, x.high, x.price)}</td><td>${x.lo52 === x.low && x.hi52 === x.high ? '<span class="muted">—</span>' : rng(x.lo52, x.hi52, x.price)}</td><td>${spark(x.spark)}</td></tr>`).join('')
+    || '<tr><td class="l muted" colspan="7">Veri alınamadı.</td></tr>';
+}
+
+// ---------- üst çubuk: tarih, saat, seans ----------
+function tick() {
+  const d = new Date();
+  $('#tb-date').textContent = d.toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', weekday: 'long'}).replace(/ (\S+)$/, ', $1');
+  $('#tb-clock').textContent = d.toLocaleTimeString('tr-TR');
+  const m = d.getHours() * 60 + d.getMinutes(), open = d.getDay() > 0 && d.getDay() < 6 && m >= 600 && m < 1090;
+  $('#tb-dot').classList.toggle('on', open); $('#tb-dot').title = open ? 'Seans açık' : 'Seans kapalı';
+}
+tick(); setInterval(tick, 1000);
+loadMarket(); renderStrip(); renderFlow();
+setInterval(() => { if (!document.hidden) { loadMarket(); renderStrip(); if (ASSET_VIEWS.includes(activeView)) loadAssets(activeView); } }, 60000);
 
 // ---------- başlangıç ----------
 async function loadCompanies() {
   companies = await api('/api/companies');
-  const withData = companies.filter(c => c.has_data);
-  if (!withData.length) { $('#company-empty').classList.remove('hidden'); $('#company').classList.add('hidden'); return; }
-  if (!current) {
-    const want = location.hash.slice(1).toUpperCase();
-    const first = withData.find(c => c.ticker === want) || withData.reduce((a, b) => ((b.market_cap_mn || 0) > (a.market_cap_mn || 0) ? b : a));
-    openCompany(first.ticker);
-  }
+  $('#fav-dl').innerHTML = companies.map(c => `<option value="${c.ticker}">${esc(c.name)}</option>`).join('');
+  if (!companies.some(c => c.has_data)) { $('#company-empty').classList.remove('hidden'); $('#company').classList.add('hidden'); }
 }
-addEventListener('hashchange', () => {
-  const t = location.hash.slice(1).toUpperCase();
-  if (t && (!current || current.ticker !== t)) openCompany(t);
-});
-loadCompanies();
+
+// ---------- Bugün: KAP akışı (dakikada bir yenilenir, yeni bildirimler üstten kayarak gelir) ----------
+const Kap = (() => {
+  let items = [], seen = new Set(), paused = false, timer = 0, first = true;
+  const CLS = {ODA: 'Özel durum', FR: 'Finansal rapor', DG: 'Diğer', DUY: 'Duyuru'};
+  // gruplar: önce başlıkta, eşleşme yoksa özette anahtar kelime; sıra önemli (ilk eşleşen grup).
+  // 4. alan true: yalnız başlığa bakılır (özette geçmesi o türden olduğunu göstermez)
+  const CATS = [
+    ['Devre kesici', '#9e9e9e', /devre kesici/, true],
+    ['Geri alım', '#7c4dff', /geri al[ıi]n|geri al[ıi]m/],
+    ['Temettü', '#f9a825', /temett[üu]|k[âa]r pay[ıi]|k[âa]r dağıt[ıi]m|mali hak kullan/],
+    ['Genel kurul', '#00897b', /genel kurul/],
+    ['Pay alım/satım', '#1e88e5', /pay al[ıi]m sat[ıi]m|pay al[ıi]m teklifi|pay sat[ıi]ş|paylar[ıi]n sat[ıi]ş/],
+    ['Borçlanma aracı', '#5d4037', /pay d[ıi]ş[ıi]nda sermaye piyasas|ihraç tavan|ihraç belgesi|borçlanma araç|kira sertifika|varant|itfa/, true],
+    ['Finansal rapor', '#3949ab', /finansal rapor|faaliyet raporu|sorumluluk beyan|finansal tablo/, true],
+    ['Dava', '#c62828', /dava/, true],
+    ['İş/İhale', '#43a047', /ihale|sözleşme|sipariş|yeni iş|iş ilişkisi|iş alım|anlaşma/],
+    ['Yatırım', '#e65100', /yat[ıi]r[ıi]m(?!c[ıi]| kuruluş| fon)|kapasite|tesis|fabrika|satın al|iştirak|şirket kuruluş|ortakl[ıi]k kur|teşvik/],
+  ];
+  // "Tümü"nde gösterilmeyen gürültü grupları (kendi düğmesinden açılır)
+  const HIDE_IN_ALL = new Set(['Devre kesici']);
+  const catOf = x => {
+    if (x._c) return x._c;
+    const t = x.title.toLocaleLowerCase('tr-TR'), s = (x.summary || '').toLocaleLowerCase('tr-TR');
+    const hit = CATS.find(([, , re]) => re.test(t)) || (x.cls === 'FR' && CATS.find(c => c[0] === 'Finansal rapor')) || CATS.find(([, , re, titleOnly]) => !titleOnly && re.test(s));
+    x._c = hit ? hit[0] : 'Diğer'; return x._c;
+  };
+  const catColor = c => (CATS.find(x => x[0] === c) || [, '#757575'])[1];
+  let cat = localStorage.getItem('kap-cat') || 'Tümü';
+  function renderCats() {
+    const n = {}; items.forEach(x => n[catOf(x)] = (n[catOf(x)] || 0) + 1);
+    $('#kap-cats').innerHTML = ['Tümü', ...CATS.map(c => c[0]), 'Diğer'].map(c =>
+      `<button data-cat="${esc(c)}" class="${c === cat ? 'on' : ''}">${esc(c)}<i>${c === 'Tümü' ? items.filter(x => !HIDE_IN_ALL.has(catOf(x))).length : n[c] || 0}</i></button>`).join('');
+  }
+  const p2 = n => String(n).padStart(2, '0');
+  // bugünkü bildirimde yalnız saat, öncekilerde "8 Ara 17:40"
+  function kapTime(t) {
+    if (!t) return ''; const d = new Date(), today = `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}`;
+    return t.slice(0, 10) === today ? t.slice(11, 16) : `${+t.slice(0, 2)} ${MONTHS[+t.slice(3, 5) - 1]} ${t.slice(11, 16)}`;
+  }
+  function render(fresh = new Set()) {
+    const q = $('#kap-q').value.trim().toLocaleUpperCase('tr-TR');
+    renderCats();
+    const rows = items.filter(x => (cat === 'Tümü' ? !HIDE_IN_ALL.has(catOf(x)) : catOf(x) === cat)).filter(x => !q || x.code.includes(q) || x.title.toLocaleUpperCase('tr-TR').includes(q) || x.summary.toLocaleUpperCase('tr-TR').includes(q));
+    $('#kap-list').innerHTML = rows.slice(0, 150).map(x => {
+      const code = x.code.split(',')[0].trim();
+      return `<div class="kap-it ${fresh.has(x.id) ? 'new' : ''}" data-url="${esc(x.url)}" data-code="${esc(code)}">
+        <div class="m">${code ? `<span class="cd" data-co="${esc(code)}" title="Şirket sayfası">${esc(x.code)}</span>` : ''}<span class="ct" style="background:${catColor(catOf(x))}">${esc(catOf(x))}</span>
+          <span class="tm">${esc(kapTime(x.time))}</span></div>
+        <div class="t">${esc(x.title)}</div>${x.summary ? `<div class="s">${esc(x.summary)}</div>` : ''}</div>`;
+    }).join('') || '<div class="muted" style="padding:16px">Bildirim yok</div>';
+  }
+  async function load() {
+    clearTimeout(timer);
+    if (!paused) {
+      try {
+        const d = await api('/api/kap');
+        const fresh = first ? new Set() : new Set(d.items.filter(x => !seen.has(x.id)).map(x => x.id));
+        d.items.forEach(x => seen.add(x.id)); items = d.items; first = false;
+        const now = new Date().toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});
+        $('#kap-sub').textContent = d.error ? d.error : `${items.length} bildirim · son kontrol ${now}${fresh.size ? ` · ${fresh.size} yeni` : ''} · tıklayınca KAP'ta açılır`;
+        render(fresh);
+      } catch (e) { $('#kap-sub').textContent = 'KAP alınamadı: ' + e.message; }
+    }
+    timer = setTimeout(load, 60000);
+  }
+  $('#kap-q').addEventListener('input', () => render());
+  $('#kap-cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return;
+    cat = b.dataset.cat; localStorage.setItem('kap-cat', cat); render(); });
+  $('#kap-pause').addEventListener('click', () => { paused = !paused; $('#kap-pause').textContent = paused ? '▶' : '⏸';
+    $('#kap-dot').classList.toggle('on', !paused); if (!paused) load(); });
+  $('#kap-list').addEventListener('click', e => {
+    const co = e.target.closest('[data-co]'); if (co) { e.stopPropagation(); openCompany(co.dataset.co); return; }
+    const it = e.target.closest('.kap-it'); if (it) window.open(it.dataset.url, '_blank', 'noopener');
+  });
+  load();
+  return {load};
+})();
+addEventListener('popstate', route);
+loadCompanies().then(() => { if (activeView === 'company' && !current) setView('company', false); });
+route();
 pollSync();
 </script>
 </body>

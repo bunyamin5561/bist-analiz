@@ -18,7 +18,9 @@ const IND_DEF = {
   macd:   {name: 'MACD', p: {fast: 12, slow: 26, signal: 9}},
   wt:     {name: 'WaveTrend [LazyBear]', p: {n1: 10, n2: 21, ob1: 60, ob2: 53, os1: -60, os2: -53}},
   at:     {name: 'AlphaTrend [KivancOzbilgic]', p: {coeff: 1, period: 14, noVolume: false, signals: true}},
+  sys:    {name: '◆ Teyitli AlphaTrend sistemi (1s)', p: {}},
 };
+if (CH.ind.sys === undefined) CH.ind.sys = true;  // sistem katmanı varsayılan açık
 const FIELD = {
   period: ['Periyot', 1, 1], mult: ['Standart sapma çarpanı', 0.1, 0.1], ob: ['Aşırı alım seviyesi', 1], os: ['Aşırı satım seviyesi', 1],
   fast: ['Hızlı EMA', 1, 1], slow: ['Yavaş EMA', 1, 1], signal: ['Sinyal', 1, 1],
@@ -317,6 +319,9 @@ function renderChart() {
     if (ap.signals) CH.signals = bars.flatMap((b, i) => a.buy[i] ? [{time: b.time, price: a.at2[i] * 0.9999, buy: true, text: 'BUY', fill: '#0022FC', size: 11}]
       : a.sell[i] ? [{time: b.time, price: a.at2[i] * 1.0001, buy: false, text: 'SELL', fill: '#800000', size: 11}] : []);
   }
+  // ◆ sistem işlemleri (system.js): GİR/ÇIK etiketleri, stop çizgileri, sağ panel
+  if (window.Sys && CH.ind.sys && !isPair(CH.ticker) && CH.unit === 'close') Sys.draw(chart, ps);
+  else if (window.Sys) { $('#sys-side').classList.add('hidden'); $('#sys-banner').classList.add('hidden'); }
   if (CH.markers.length) ps.setMarkers(CH.markers.sort((x, y) => x.time < y.time ? -1 : x.time > y.time ? 1 : 0));
 
   // alt paneller
@@ -497,6 +502,7 @@ const WL_KEY = 'watchlist';
 const wl = () => JSON.parse(localStorage.getItem(WL_KEY) || '["THYAO","ASELS","BIMAS","ARCLK"]');
 async function renderWatchlist() {
   const list = wl();
+  renderFavSide();  // üstteki ☆ ve sağdaki favori listesi aynı listeyi gösterir
   $('#wl-add').textContent = list.includes(CH.ticker) ? '− Çıkar' : '+ Ekle';
   const box = $('#wl-items');
   box.innerHTML = list.map(t => `<div class="wl-row ${t === CH.ticker ? 'sel' : ''}" data-t="${t}"><b>${t}</b><span class="num" data-p>…</span><span class="num" data-c></span></div>`).join('')
@@ -640,6 +646,69 @@ $('#ch-fit').addEventListener('click', () => CH.main && CH.main.timeScale().fitC
 $('#wl-add').addEventListener('click', () => { const l = wl(), i = l.indexOf(CH.ticker);
   i >= 0 ? l.splice(i, 1) : l.push(CH.ticker); localStorage.setItem(WL_KEY, JSON.stringify(l)); renderWatchlist(); });
 $('#wl-items').addEventListener('click', e => { const r = e.target.closest('[data-t]'); if (r) chartOpen(r.dataset.t); });
+
+// ---------- sağ panel aç/kapat ve favoriler (favoriler = izleme listesi, ana sayfayla ortak 'watchlist') ----------
+function setSide(on) {
+  $('#side').classList.toggle('off', !on);
+  $('#side-btn').classList.toggle('on', on);
+  localStorage.setItem('ch-side', on ? '1' : '0');  // grafik autoSize ile boşalan alana genişler
+}
+$('#side-btn').addEventListener('click', () => setSide($('#side').classList.contains('off')));
+$('#side-close').addEventListener('click', () => setSide(false));
+setSide(localStorage.getItem('ch-side') !== '0');
+
+let FAV_MKT = {}, favTimer = null;
+const favPct = v => v == null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '%';
+const favPx = v => v == null ? '…' : v.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+function favStar() {
+  const on = wl().includes(CH.ticker);
+  $('#fav-star').textContent = on ? '★' : '☆';
+  $('#fav-star').classList.toggle('on', on);
+  $('#fav-star').title = on ? 'Favorilerden çıkar' : 'Favorilere ekle';
+}
+function renderFavSide() {
+  favStar();
+  if ($('#fav-side').classList.contains('hidden')) return;
+  const list = wl().filter(t => !t.includes('/'));
+  $('#fav-rows').innerHTML = list.map(t => {
+    const m = FAV_MKT[t];
+    return `<div class="fav-r ${t === CH.ticker ? 'sel' : ''}" data-t="${t}"><span><b>${t}</b><small>${m ? esc(m.name || '') : ''}</small></span>
+      <span class="num">${favPx(m && m.price)}</span>
+      <span class="num ${m && m.change != null ? (m.change >= 0 ? 'up' : 'down') : ''}">${favPct(m && m.change)}</span>
+      <button class="x" data-x="${t}" title="Favorilerden çıkar">✕</button></div>`;
+  }).join('') || '<div class="muted fav-note">Favori yok. Üstteki ☆ ile ekleyin.</div>';
+}
+async function loadFavMarket() {
+  try {
+    const d = await api('/api/market');
+    FAV_MKT = Object.fromEntries((d.stocks || []).map(s => [s.ticker, s]));
+    $('#fav-note').textContent = `Günlük getiri: önceki kapanışa göre · ${d.time || ''} · ${d.live ? '~15 dk gecikmeli' : 'son kapanış'}`;
+  } catch (e) { $('#fav-note').textContent = 'Fiyatlar alınamadı: ' + e.message; }
+  renderFavSide();
+}
+function setFavSide(on) {
+  $('#fav-side').classList.toggle('hidden', !on);
+  $('#fav-btn').classList.toggle('on', on);
+  localStorage.setItem('ch-fav', on ? '1' : '0');
+  clearInterval(favTimer);
+  if (on) { renderFavSide(); loadFavMarket(); favTimer = setInterval(loadFavMarket, 60000); }
+}
+$('#fav-btn').addEventListener('click', () => setFavSide($('#fav-side').classList.contains('hidden')));
+$('#fav-close').addEventListener('click', () => setFavSide(false));
+$('#fav-star').addEventListener('click', () => {
+  const l = wl(), i = l.indexOf(CH.ticker);
+  if (!CH.ticker) return;
+  i >= 0 ? l.splice(i, 1) : l.push(CH.ticker);
+  localStorage.setItem(WL_KEY, JSON.stringify(l));
+  renderWatchlist();
+});
+$('#fav-rows').addEventListener('click', e => {
+  const x = e.target.closest('[data-x]');
+  if (x) { e.stopPropagation(); localStorage.setItem(WL_KEY, JSON.stringify(wl().filter(t => t !== x.dataset.x))); renderWatchlist(); return; }
+  const r = e.target.closest('[data-t]'); if (r) chartOpen(r.dataset.t);
+});
+// esc/api chart.html'deki sonraki betikte tanımlı: açılışı sayfa yüklenince yap
+document.addEventListener('DOMContentLoaded', () => setFavSide(localStorage.getItem('ch-fav') === '1'));
 
 // ---------- DİP işaretleri (araştırma girdisi; sunucuda ~/.bist_analiz/drawings/dips.json) ----------
 const TF_SHORT = {'1h': '1s', '2h': '2s', '3h': '3s', '4h': '4s', '1d': 'G', '1w': 'H', '1mo': 'A'};

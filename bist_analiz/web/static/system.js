@@ -208,6 +208,7 @@ const Sys = (() => {
   return {draw, load, hide, openBacktest, openList};
 })();
 window.Sys = Sys;
+$('#sys-list')?.addEventListener('click', () => Sys.openList('at1h'));
 $('#sys-toggle')?.addEventListener('click', () => {
   CH.ind.sys = !CH.ind.sys; localStorage.setItem('ch-ind', JSON.stringify(CH.ind));
   if (typeof renderIndMenu === 'function') renderIndMenu();
