@@ -667,6 +667,8 @@ class Handler(BaseHTTPRequestHandler):
                 sym = q.get("s", [""])[0].upper()
                 if q.get("cached", [""])[0]:  # yalnız saklı sonuç (grafik açılışı için, hesaplamaz)
                     return self._json({"symbol": sym, "best": at_store.fresh_best(sym)})
+                if q.get("ensure", [""])[0]:  # saklı yoksa hesapla (AlphaTrend açıkken hisse en iyi ayarla açılsın)
+                    return self._json({"symbol": sym, "best": at_store.fresh_best(sym) or at_api.compute_best(sym)})
                 pen = float(q.get("pen", [at_api.A.PEN])[0])
                 return self._json(at_api.best_table(sym, pen if 0 <= pen <= 10 else at_api.A.PEN, q.get("mode", ["adj"])[0]))
             if path == "/api/at-scan":

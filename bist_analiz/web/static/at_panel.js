@@ -1,6 +1,7 @@
 // ◆ AlphaTrend ayarı paneli (grafik sağ paneli): 🔍 En iyi ayarı bul (448 ayar, sunucuda), 📌 Sabitle, 🔔 Telegram bildirimi.
 // Hisse açılınca 📌 sabit ayar varsa AlphaTrend ayarı ve periyodu ona göre uygulanır; tarama sayfasından gelen
-// ?iv=4h&at=0.5,28,1 parametreleri de uygulanır. Hesap ve kayıt sunucuda: bist_analiz/core/at_best.py, data/at_store.py.
+// ?iv=4h&at=0.5,28,1 parametreleri de uygulanır. Sabit ayar yoksa ve AlphaTrend göstergesi açıksa hisse en iyi
+// ayarıyla ve o ayarın periyodunda açılır (saklı en iyi ayar yoksa sunucuda hesaplanıp gelince uygulanır). Hesap ve kayıt sunucuda: bist_analiz/core/at_best.py, data/at_store.py.
 /* global CH, P, chartOpen, renderChart, renderIndMenu */
 
 const ATP = (() => {
@@ -12,7 +13,9 @@ const ATP = (() => {
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; });
   const pctS = v => v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
   const setS = e => `${e.m} / ${e.n} · ${e.nv ? 'RSI' : 'MFI'}`;
-  let PINS = {}, SYNC = null, OPT = null, BEST = null, applied = null;
+  let PINS = {}, SYNC = null, OPT = null, BEST = null, applied = null, autoBest = null;
+  // kullanıcının kendi AlphaTrend göstergesi açık mı (pinli hisse göstergeyi yalnız o hisse için açar, kayda yazmaz)
+  const userAt = () => !!(JSON.parse(localStorage.getItem('ch-ind') || '{}').at);
 
   // tarama sayfasından gelen tek seferlik ayar
   const q = new URLSearchParams(location.search);
@@ -30,19 +33,28 @@ const ATP = (() => {
     document.querySelectorAll('#ch-interval button').forEach(b => b.classList.toggle('on', b.dataset.v === iv));
   }
 
-  // Grafik açılmadan önce: pin / URL ayarını ya da kullanıcının genel AlphaTrend ayarını yükle
-  function prepare(t) {
-    const s = urlSet && urlSet.sym === t ? urlSet : PINS[t] ? {...PINS[t]} : null;
+  // Grafik açılmadan önce: pin / URL ayarını, AlphaTrend açıksa saklı en iyi ayarı, yoksa genel AlphaTrend ayarını yükle
+  async function prepare(t) {
+    let s = urlSet && urlSet.sym === t ? urlSet : PINS[t] ? {...PINS[t]} : null;
     urlSet = null;
     const keepTf = !!urlTf; urlTf = null;
+    autoBest = null;
+    if (!s && userAt()) {
+      try {
+        const r = await get('/api/at-best?cached=1&s=' + encodeURIComponent(t));
+        if (r.best && IV2CH[r.best.iv]) { s = r.best; BEST = r; }
+        else autoBest = {sym: t, iv: CH.interval};  // saklı yok: açıldıktan sonra hesaplanıp uygulanır
+      } catch (e) { /* sunucu hatası: genel ayarla aç */ }
+    }
     if (s) {
       CH.params.at = {...(baseAt() || {}), coeff: s.m, period: s.n, noVolume: !!s.nv};
       CH.ind.at = true;
       if (!keepTf) setInterval_(IV2CH[s.iv] || 'D');
-      applied = {sym: t, ...s};
+      applied = {sym: t, iv: s.iv, m: s.m, n: s.n, nv: !!s.nv};
     } else {
       const b = baseAt();
       if (b) CH.params.at = b; else delete CH.params.at;
+      CH.ind.at = userAt();  // önceki pinli hissenin açtığı gösterge bu hisseye taşınmasın
       applied = null;
     }
     if (typeof renderIndMenu === 'function') renderIndMenu();
@@ -183,7 +195,22 @@ const ATP = (() => {
     if (!OPT || OPT.symbol !== t) OPT = null;
     if (!BEST || BEST.symbol !== t) BEST = null;
     render();
-    if (!PINS[t]) {  // sabit yoksa saklı en iyi ayarı göster (hesaplamaz; hesap için 🔍)
+    if (CH.ticker !== t) return;
+    if (autoBest && autoBest.sym === t) {  // AlphaTrend açık, saklı en iyi ayar yok: hesapla, gelince uygula
+      const want = autoBest;
+      const box = document.getElementById('atp-body');
+      box?.insertAdjacentHTML('afterbegin', '<div class="atp-row muted" id="atp-auto">⏳ En iyi ayar hesaplanıyor (448 ayar)…</div>');
+      try {
+        const r = await get('/api/at-best?ensure=1&s=' + encodeURIComponent(t));
+        // bu arada başka hisse açıldı ya da periyot/ayar elle değiştirildiyse dokunma
+        if (CH.ticker !== t || autoBest !== want || CH.interval !== want.iv || applied) return;
+        autoBest = null; BEST = r;
+        if (r.best && IV2CH[r.best.iv]) apply(r.best.iv, r.best.m, r.best.n, r.best.nv);
+        else render();
+      } catch (e) { if (CH.ticker === t) { autoBest = null; render(); } }
+      return;
+    }
+    if (!PINS[t] && !(BEST && BEST.symbol === t)) {  // sabit yoksa saklı en iyi ayarı göster (hesaplamaz; hesap için 🔍)
       try { const r = await get('/api/at-best?cached=1&s=' + encodeURIComponent(t)); if (CH.ticker === t) { BEST = r; render(); } } catch (e) { /* yok */ }
     }
   }
@@ -197,7 +224,7 @@ const _chartOpenOrig = chartOpen;
 chartOpen = async function (t) {
   ATP.mount();
   await ATP.ready;
-  ATP.prepare(t);
+  await ATP.prepare(t);
   await _chartOpenOrig(t);
   ATP.opened(t);
 };
