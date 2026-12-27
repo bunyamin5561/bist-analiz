@@ -16,6 +16,19 @@
    "sym": "ENERY",
    "tf": "1h",
    "type": "trend"
+  },
+  {
+   "created": 1798390194,
+   "id": "qzvlnbi",
+   "pts": [
+    {
+     "p": 137.82395538204898,
+     "t": "2027-01-05"
+    }
+   ],
+   "sym": "ORZAX",
+   "tf": "D",
+   "type": "hline"
   }
  ]
 }
